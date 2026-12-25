@@ -6,6 +6,7 @@ import 'package:material_ui/material_ui.dart';
 import '../data/weather_models.dart';
 import '../state/providers.dart';
 import '../theme.dart';
+import '../utils/language.dart';
 import '../utils/weather_text.dart';
 import '../widgets/common.dart';
 import '../widgets/day_chart.dart';
@@ -58,7 +59,9 @@ class _DayDetailScreenState extends ConsumerState<DayDetailScreen> {
                           size: 20,
                         ),
                         Text(
-                          widget.showUv ? 'Chỉ số UV' : 'Nhiệt độ',
+                          widget.showUv
+                              ? tr('Chỉ số UV', 'UV index')
+                              : tr('Nhiệt độ', 'Temperature'),
                           style: AppText.button,
                         ),
                       ],
@@ -66,7 +69,7 @@ class _DayDetailScreenState extends ConsumerState<DayDetailScreen> {
                   ),
                   RoundButton(
                     art: UiArt.close,
-                    label: 'Đóng',
+                    label: tr('Đóng', 'Close'),
                     size: 44,
                     iconSize: 18,
                     fill: AppColors.surfaceRaised,
@@ -126,8 +129,11 @@ class _DayDetailScreenState extends ConsumerState<DayDetailScreen> {
             ? units.temp(_feelsLike ? high : _day.max)
             : '${valueAt(shown, hour).round()}°',
         note: hour == null
-            ? 'Thấp nhất ${units.temp(_feelsLike ? low : _day.min)}'
-            : 'Lúc ${hour.round()} giờ',
+            ? '${tr('Thấp nhất', 'Low')} ${units.temp(_feelsLike ? low : _day.min)}'
+            : tr(
+                'Lúc ${hourText(hour.round())}',
+                'At ${hourText(hour.round())}',
+              ),
       ),
       const SizedBox(height: 18),
       if (hourly.length == 24)
@@ -158,20 +164,27 @@ class _DayDetailScreenState extends ConsumerState<DayDetailScreen> {
       ),
       const SizedBox(height: 18),
       Segmented(
-        labels: const ['Nhiệt độ thực', 'Cảm nhận'],
+        labels: [tr('Nhiệt độ thực', 'Actual'), tr('Cảm nhận', 'Feels like')],
         selected: _feelsLike ? 1 : 0,
         onChanged: (index) => setState(() => _feelsLike = index == 1),
       ),
       const SizedBox(height: 18),
       _TextCard(
-        title: 'Trong ngày',
+        title: tr('Trong ngày', 'During the day'),
         text: dayNote(widget.report, _day, units),
         note: hasMiddayHours(widget.report, _day)
             ? null
             : _day == widget.report.today
-            ? 'Các giờ đã qua được vẽ ước chừng.'
-            : 'Ngày này chưa có dự báo từng giờ nên đường cong là ước '
-                  'chừng.',
+            ? tr(
+                'Các giờ đã qua được vẽ ước chừng.',
+                'Past hours are an estimate.',
+              )
+            : tr(
+                'Ngày này chưa có dự báo từng giờ nên đường cong là ước '
+                    'chừng.',
+                'There is no hourly forecast for this day yet, so the '
+                    'curve is an estimate.',
+              ),
       ),
     ];
   }
@@ -187,8 +200,14 @@ class _DayDetailScreenState extends ConsumerState<DayDetailScreen> {
         caption: longDate(_day.date),
         value: '${value.round()}  ${uvLevel(value)}',
         note: hour == null
-            ? 'Cao nhất lúc ${peak.hour.round()} giờ'
-            : 'Lúc ${hour.round()} giờ',
+            ? tr(
+                'Cao nhất lúc ${hourText(peak.hour.round())}',
+                'Highest at ${hourText(peak.hour.round())}',
+              )
+            : tr(
+                'Lúc ${hourText(hour.round())}',
+                'At ${hourText(hour.round())}',
+              ),
       ),
       const SizedBox(height: 18),
       DayChart(
@@ -203,19 +222,26 @@ class _DayDetailScreenState extends ConsumerState<DayDetailScreen> {
       ),
       const SizedBox(height: 18),
       _TextCard(
-        title: 'Nên làm gì',
+        title: tr('Nên làm gì', 'What to do'),
         text: uvAdvice(data.points),
         note: data.estimated
-            ? 'Một phần đường cong được ước tính từ mức cao nhất trong '
-                  'ngày.'
+            ? tr(
+                'Một phần đường cong được ước tính từ mức cao nhất trong '
+                    'ngày.',
+                'Part of the curve is estimated from the day’s highest '
+                    'level.',
+              )
             : null,
       ),
       const SizedBox(height: 18),
-      const _TextCard(
-        title: 'Chỉ số UV là gì',
-        text:
-            'Con số cho biết tia cực tím mạnh tới đâu. Số càng cao thì da '
-            'càng nhanh bị cháy nắng.',
+      _TextCard(
+        title: tr('Chỉ số UV là gì', 'What is the UV index?'),
+        text: tr(
+          'Con số cho biết tia cực tím mạnh tới đâu. Số càng cao thì da '
+              'càng nhanh bị cháy nắng.',
+          'It tells you how strong the sun’s ultraviolet rays are. The '
+              'higher the number, the faster skin burns.',
+        ),
       ),
     ];
   }

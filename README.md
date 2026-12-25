@@ -12,6 +12,7 @@ App xem thời tiết viết bằng Flutter và Riverpod, dữ liệu từ OpenW
 - Bản đồ mưa, nhiệt độ, gió và mây.
 - Tìm thành phố bằng tiếng Việt, gõ có dấu hay không dấu đều được.
 - Báo khi sắp mưa và dự báo mỗi sáng. Phần này chỉ có trên điện thoại.
+- Đổi tiếng Việt hoặc tiếng Anh ngay trong app, ở màn đầu hoặc trong Cài đặt. Mặc định là tiếng Việt.
 - Mất mạng vẫn xem được dự báo của lần tải gần nhất.
 - Đăng nhập bằng Google hoặc email để giữ danh sách thành phố và đơn vị đo trên mọi máy. Không đăng nhập vẫn dùng được hết phần còn lại.
 
@@ -28,7 +29,7 @@ Chạy test bằng `flutter test`.
 
 ## Đăng nhập và Firebase
 
-- App dùng Firebase Authentication để đăng nhập và Cloud Firestore để lưu. Mỗi người có một mục `users/{uid}` gồm thành phố và đơn vị đo. Vị trí của máy, lịch sử tìm và cài đặt thông báo chỉ nằm trên máy.
+- App dùng Firebase Authentication để đăng nhập và Cloud Firestore để lưu. Mỗi người có một mục `users/{uid}` gồm thành phố và đơn vị đo. Vị trí của máy, lịch sử tìm, ngôn ngữ và cài đặt thông báo chỉ nằm trên máy.
 - Dự án Firebase là `weathered-vn`, kho dữ liệu ở Singapore. Thông tin dự án nằm ở `lib/src/data/firebase_options.dart`. `firebaseOptions` trả về `null` thì app vẫn chạy, chỉ không có đăng nhập.
 - Luật truy cập nằm ở `firestore.rules`: mỗi người chỉ đọc và sửa được dữ liệu của mình. Sửa xong thì chạy `firebase deploy --only firestore:rules --project weathered-vn`.
 - Đăng nhập Google trên Android cần mã SHA-1 của khoá ký. Khoá đang dùng đã đăng ký, đổi khoá thì thêm mã mới vào ứng dụng Android trong dự án Firebase.
@@ -38,6 +39,12 @@ Thử mà không đụng dữ liệu thật:
 
 1. Chạy `firebase emulators:start --project demo-weathered`.
 2. Chạy `flutter run --dart-define=FIREBASE_EMULATOR=true`.
+
+## Hai thứ tiếng
+
+- Chữ trên màn hình viết bằng `tr('tiếng Việt', 'English')` trong `lib/src/utils/language.dart`. Thêm chữ mới thì viết luôn cả hai.
+- Tên thành phố được lưu bằng tiếng Việt, khi hiện mới đổi sang tiếng Anh. Tên nước ngoài nằm ở `lib/src/data/english_names.dart`.
+- `test/language_test.dart` mở qua các màn bằng tiếng Anh và báo nếu còn sót chữ tiếng Việt.
 
 ## Các thư mục chính
 

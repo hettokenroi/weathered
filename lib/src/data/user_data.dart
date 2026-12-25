@@ -2,6 +2,10 @@ import 'dart:convert';
 
 import 'package:shared_preferences/shared_preferences.dart';
 
+import '../utils/language.dart';
+import 'english_names.dart';
+import 'vietnam.dart';
+
 /// Một nơi xem thời tiết. Hai nơi cách nhau dưới khoảng 1 km coi như một.
 class Place {
   const Place({
@@ -10,6 +14,7 @@ class Place {
     required this.lon,
     this.region = '',
     this.country = '',
+    this.english = '',
     this.isCurrent = false,
   });
 
@@ -17,15 +22,20 @@ class Place {
     name: json['name'] as String,
     region: json['region'] as String? ?? '',
     country: json['country'] as String? ?? '',
+    english: json['english'] as String? ?? '',
     lat: (json['lat'] as num).toDouble(),
     lon: (json['lon'] as num).toDouble(),
   );
 
+  /// Tên được lưu bằng tiếng Việt. Muốn hiện lên màn hình thì dùng [label].
   final String name;
 
   /// Tỉnh, thành phố hoặc bang.
   final String region;
   final String country;
+
+  /// Tên tiếng Anh do OpenWeather cho, chỉ có ở nơi tìm từ mạng.
+  final String english;
   final double lat;
   final double lon;
 
@@ -34,15 +44,32 @@ class Place {
 
   String get key => '${lat.toStringAsFixed(2)},${lon.toStringAsFixed(2)}';
 
-  String get subtitle => [
-    if (region != name) region,
-    country,
-  ].where((part) => part.isNotEmpty).join(', ');
+  /// Tên theo tiếng đang dùng.
+  String get label => tr(name, englishName);
+
+  /// Tỉnh và nước, theo tiếng đang dùng.
+  String get subtitle => tr(
+    _join([if (region != name) region, country]),
+    _join([
+      if (region != name) _english(region),
+      englishCountries[country] ?? country,
+    ]),
+  );
+
+  String get englishName => english.isNotEmpty ? english : _english(name);
+
+  String _english(String text) => country.isEmpty || country == 'Việt Nam'
+      ? plainPlaceName(text)
+      : englishCities[country]?[text] ?? text;
+
+  static String _join(List<String> parts) =>
+      parts.where((part) => part.isNotEmpty).join(', ');
 
   Map<String, dynamic> toJson() => {
     'name': name,
     'region': region,
     'country': country,
+    if (english.isNotEmpty) 'english': english,
     'lat': lat,
     'lon': lon,
   };
@@ -98,6 +125,7 @@ T _enumNamed<T extends Enum>(List<T> values, Object? name) => values.firstWhere(
 
 class AppSettings {
   const AppSettings({
+    this.language = AppLanguage.vi,
     this.temp = TempUnit.celsius,
     this.wind = WindUnit.kmh,
     this.pressure = PressureUnit.hpa,
@@ -108,6 +136,7 @@ class AppSettings {
   });
 
   factory AppSettings.fromJson(Map<String, dynamic> json) => AppSettings(
+    language: _enumNamed(AppLanguage.values, json['language']),
     temp: _enumNamed(TempUnit.values, json['temp']),
     wind: _enumNamed(WindUnit.values, json['wind']),
     pressure: _enumNamed(PressureUnit.values, json['pressure']),
@@ -117,6 +146,7 @@ class AppSettings {
     morningMinutes: json['morningMinutes'] as int? ?? 6 * 60 + 30,
   );
 
+  final AppLanguage language;
   final TempUnit temp;
   final WindUnit wind;
   final PressureUnit pressure;
@@ -128,6 +158,7 @@ class AppSettings {
   final int morningMinutes;
 
   AppSettings copyWith({
+    AppLanguage? language,
     TempUnit? temp,
     WindUnit? wind,
     PressureUnit? pressure,
@@ -136,6 +167,7 @@ class AppSettings {
     bool? morningForecast,
     int? morningMinutes,
   }) => AppSettings(
+    language: language ?? this.language,
     temp: temp ?? this.temp,
     wind: wind ?? this.wind,
     pressure: pressure ?? this.pressure,
@@ -146,6 +178,7 @@ class AppSettings {
   );
 
   Map<String, dynamic> toJson() => {
+    'language': language.name,
     'temp': temp.name,
     'wind': wind.name,
     'pressure': pressure.name,

@@ -1,8 +1,6 @@
-import 'package:flutter/services.dart';
 import 'package:flutter_map/flutter_map.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:intl/date_symbol_data_local.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:weather_app/src/data/cloud_data.dart';
 import 'package:weather_app/src/data/location_service.dart';
@@ -14,40 +12,11 @@ import 'package:weather_app/src/state/providers.dart';
 import 'helpers.dart';
 
 void main() {
-  setUpAll(() async {
-    await initializeDateFormatting('vi');
-    // Dùng font thật để kiểm tra chữ có tràn khung hay không.
-    final loader = FontLoader('Inter');
-    for (final weight in const [200, 300, 400, 500, 600, 700]) {
-      loader.addFont(rootBundle.load('assets/fonts/Inter-$weight.ttf'));
-    }
-    await loader.load();
-  });
-
+  setUpAll(loadFonts);
   setUp(() => clock = () => fixedNow);
 
-  Future<void> open(
-    WidgetTester tester,
-    Widget app, {
-    Size size = const Size(393, 852),
-    double textScale = 1,
-  }) async {
-    tester.view.physicalSize = size * 2;
-    tester.view.devicePixelRatio = 2;
-    tester.platformDispatcher.textScaleFactorTestValue = textScale;
-    // Mưa rơi mãi nên phải tắt hiệu ứng thì pumpAndSettle mới dừng.
-    tester.platformDispatcher.accessibilityFeaturesTestValue =
-        const FakeAccessibilityFeatures(disableAnimations: true);
-    addTearDown(tester.view.reset);
-    addTearDown(tester.platformDispatcher.clearAllTestValues);
-    await tester.pumpWidget(app);
-    await tester.pumpAndSettle();
-  }
-
-  const twoCities = UserData(places: [hcm, hanoi]);
-
   testWidgets('lần đầu mở: cho vị trí thì vào thẳng thời tiết', (tester) async {
-    await open(tester, await testApp());
+    await openApp(tester, await testApp());
     expect(find.text('Xem thời tiết nơi bạn đang\u00A0ở'), findsOneWidget);
     await tester.tap(find.text('Dùng vị trí của tôi'));
     await tester.pumpAndSettle();
@@ -59,7 +28,7 @@ void main() {
   testWidgets('không cho vị trí thì nói rõ và vẫn chọn được thành phố', (
     tester,
   ) async {
-    await open(
+    await openApp(
       tester,
       await testApp(location: const FakeLocation(LocationProblem.denied)),
     );
@@ -87,7 +56,7 @@ void main() {
   testWidgets('cuộn xuống thì đầu trang thu gọn và thấy đủ các ô', (
     tester,
   ) async {
-    await open(tester, await testApp(user: twoCities));
+    await openApp(tester, await testApp(user: twoCities));
     for (final label in const [
       'Dự báo 8 ngày',
       'Chất lượng không khí',
@@ -114,7 +83,7 @@ void main() {
     tester,
   ) async {
     final api = FakeOpenWeather();
-    await open(tester, await testApp(user: twoCities, api: api));
+    await openApp(tester, await testApp(user: twoCities, api: api));
     final container = ProviderScope.containerOf(
       tester.element(find.byType(Scaffold).first),
     );
@@ -135,7 +104,7 @@ void main() {
     tester,
   ) async {
     final api = FakeOpenWeather()..online = false;
-    await open(tester, await testApp(user: twoCities, api: api));
+    await openApp(tester, await testApp(user: twoCities, api: api));
     expect(find.text('Chưa tải được thời tiết'), findsOneWidget);
     api.online = true;
     await tester.tap(find.text('Thử lại'));
@@ -144,7 +113,7 @@ void main() {
   });
 
   testWidgets('danh sách: mở thành phố, xoá rồi hoàn tác', (tester) async {
-    await open(tester, await testApp(user: twoCities));
+    await openApp(tester, await testApp(user: twoCities));
     await tester.tap(find.byTooltip('Danh sách thành phố'));
     await tester.pumpAndSettle();
 
@@ -163,7 +132,7 @@ void main() {
   testWidgets('đổi sang độ F thì mọi nơi đổi theo và vẫn còn sau khi lưu', (
     tester,
   ) async {
-    await open(tester, await testApp(user: twoCities));
+    await openApp(tester, await testApp(user: twoCities));
     await tester.tap(find.byTooltip('Danh sách thành phố'));
     await tester.pumpAndSettle();
     await tester.tap(find.byTooltip('Cài đặt'));
@@ -185,7 +154,7 @@ void main() {
   });
 
   testWidgets('kết quả tìm từ mạng không lặp lại nơi đã có', (tester) async {
-    await open(tester, await testApp());
+    await openApp(tester, await testApp());
     await tester.tap(find.text('Tự chọn thành phố'));
     await tester.pumpAndSettle();
     await tester.enterText(find.byType(TextField), 'da nang');
@@ -196,7 +165,7 @@ void main() {
 
   testWidgets('bật báo mưa thì hẹn thông báo, tắt thì huỷ', (tester) async {
     final notifications = FakeNotifications();
-    await open(
+    await openApp(
       tester,
       await testApp(user: twoCities, notifications: notifications),
     );
@@ -219,7 +188,7 @@ void main() {
 
   testWidgets('tạo tài khoản, xem tài khoản rồi xoá', (tester) async {
     final firebase = FakeBackend();
-    await open(tester, await testApp(user: twoCities, firebase: firebase));
+    await openApp(tester, await testApp(user: twoCities, firebase: firebase));
     await tester.tap(find.byTooltip('Danh sách thành phố'));
     await tester.pumpAndSettle();
     await tester.tap(find.byTooltip('Cài đặt'));
@@ -274,7 +243,7 @@ void main() {
   ) async {
     final firebase = FakeBackend();
     await firebase.save('google', toCloud(twoCities));
-    await open(tester, await testApp(firebase: firebase));
+    await openApp(tester, await testApp(firebase: firebase));
     await tester.tap(find.text('Đã có tài khoản? Đăng nhập'));
     await tester.pumpAndSettle();
     await tester.tap(find.text('Tiếp tục với Google'));
@@ -284,7 +253,7 @@ void main() {
   });
 
   testWidgets('đăng nhập ở màn đầu không làm hai nút xê dịch', (tester) async {
-    await open(tester, await testApp(firebase: FakeBackend()));
+    await openApp(tester, await testApp(firebase: FakeBackend()));
     final button = find.text('Tự chọn thành phố');
     final before = tester.getCenter(button);
     await tester.tap(find.text('Đã có tài khoản? Đăng nhập'));
@@ -296,7 +265,7 @@ void main() {
   });
 
   testWidgets('chi tiết nhiệt độ và UV đổi được ngày', (tester) async {
-    await open(tester, await testApp(user: twoCities));
+    await openApp(tester, await testApp(user: twoCities));
     await tester.tap(find.textContaining('Mưa nhẹ đến 21 giờ'));
     await tester.pumpAndSettle();
     expect(find.text('Thứ Sáu, 25 tháng 12'), findsOneWidget);
@@ -310,7 +279,7 @@ void main() {
   });
 
   testWidgets('bản đồ đổi được lớp và có nhiệt độ các nơi', (tester) async {
-    await open(tester, await testApp(user: twoCities));
+    await openApp(tester, await testApp(user: twoCities));
     await tester.tap(find.byTooltip('Bản đồ'));
     await tester.pumpAndSettle(const Duration(seconds: 1));
     expect(find.text('Rất lớn'), findsOneWidget);
@@ -330,7 +299,7 @@ void main() {
     ('máy rộng', Size(1280, 800), 1.0),
   ]) {
     testWidgets('không tràn khung trên $name', (tester) async {
-      await open(
+      await openApp(
         tester,
         await testApp(user: twoCities),
         size: size,

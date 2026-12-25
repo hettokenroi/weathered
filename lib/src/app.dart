@@ -9,6 +9,7 @@ import 'screens/onboarding_screen.dart';
 import 'state/account.dart';
 import 'state/providers.dart';
 import 'theme.dart';
+import 'utils/language.dart';
 
 class WeatherApp extends ConsumerWidget {
   const WeatherApp({super.key});
@@ -17,15 +18,21 @@ class WeatherApp extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     // Đồng bộ chạy suốt lúc app mở, ở màn nào cũng vậy.
     ref.watch(cloudSyncProvider);
+    // Chữ lấy từ hàm tr() nên đổi tiếng thì phải vẽ lại mọi màn đang mở.
+    final chosen = userProvider.select((user) => user.settings.language);
+    ref.listen(chosen, (_, _) => _redrawAll(context as Element));
+    final locale = Locale(ref.watch(chosen).name);
     final hasPlace = ref.watch(
       userProvider.select((user) => user.useLocation || user.places.isNotEmpty),
     );
     return MaterialApp(
-      title: 'Thời tiết',
+      title: tr('Thời tiết', 'Weather'),
       debugShowCheckedModeBanner: false,
       theme: buildTheme(),
-      locale: const Locale('vi'),
-      supportedLocales: const [Locale('vi')],
+      locale: locale,
+      supportedLocales: [
+        for (final each in AppLanguage.values) Locale(each.name),
+      ],
       localizationsDelegates: GlobalMaterialLocalizations.delegates,
       scrollBehavior: const _DragAnywhere(),
       builder: (context, child) => AnnotatedRegion<SystemUiOverlayStyle>(
@@ -43,6 +50,11 @@ class WeatherApp extends ConsumerWidget {
       home: hasPlace ? const HomeScreen() : const OnboardingScreen(),
     );
   }
+}
+
+void _redrawAll(Element element) {
+  element.markNeedsBuild();
+  element.visitChildren(_redrawAll);
 }
 
 /// Cho kéo bằng chuột, để bản web vuốt qua lại được như trên điện thoại.

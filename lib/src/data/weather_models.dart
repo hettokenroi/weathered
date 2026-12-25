@@ -1,3 +1,5 @@
+import '../utils/language.dart';
+
 /// Đồng hồ của app. Test thay hàm này để có giờ cố định.
 DateTime Function() clock = DateTime.now;
 
@@ -40,30 +42,30 @@ class Condition {
       kind == SkyKind.rain || kind == SkyKind.storm || kind == SkyKind.snow;
 
   String get text => switch (id) {
-    < 300 => 'Có dông',
-    < 500 => 'Mưa phùn',
-    500 => 'Mưa nhẹ',
-    501 => 'Mưa vừa',
-    511 => 'Mưa băng',
-    520 => 'Mưa rào nhẹ',
-    521 || 531 => 'Mưa rào',
-    < 600 => 'Mưa to',
-    600 => 'Tuyết nhẹ',
-    602 || 622 => 'Tuyết dày',
-    >= 611 && <= 616 => 'Mưa tuyết',
-    < 700 => 'Có tuyết',
-    701 => 'Sương mù nhẹ',
-    711 => 'Có khói',
-    721 => 'Trời mù',
-    731 || 751 || 761 => 'Có bụi',
-    762 => 'Tro núi lửa',
-    771 => 'Gió giật',
-    781 => 'Lốc xoáy',
-    < 800 => 'Sương mù',
-    800 => isNight ? 'Trời quang' : 'Trời nắng',
-    801 => 'Ít mây',
-    802 => 'Có mây',
-    _ => 'Nhiều mây',
+    < 300 => tr('Có dông', 'Thunderstorms'),
+    < 500 => tr('Mưa phùn', 'Drizzle'),
+    500 => tr('Mưa nhẹ', 'Light rain'),
+    501 => tr('Mưa vừa', 'Moderate rain'),
+    511 => tr('Mưa băng', 'Freezing rain'),
+    520 => tr('Mưa rào nhẹ', 'Light showers'),
+    521 || 531 => tr('Mưa rào', 'Showers'),
+    < 600 => tr('Mưa to', 'Heavy rain'),
+    600 => tr('Tuyết nhẹ', 'Light snow'),
+    602 || 622 => tr('Tuyết dày', 'Heavy snow'),
+    >= 611 && <= 616 => tr('Mưa tuyết', 'Sleet'),
+    < 700 => tr('Có tuyết', 'Snow'),
+    701 => tr('Sương mù nhẹ', 'Mist'),
+    711 => tr('Có khói', 'Smoke'),
+    721 => tr('Trời mù', 'Haze'),
+    731 || 751 || 761 => tr('Có bụi', 'Dust'),
+    762 => tr('Tro núi lửa', 'Volcanic ash'),
+    771 => tr('Gió giật', 'Squalls'),
+    781 => tr('Lốc xoáy', 'Tornado'),
+    < 800 => tr('Sương mù', 'Fog'),
+    800 => isNight ? tr('Trời quang', 'Clear') : tr('Trời nắng', 'Sunny'),
+    801 => tr('Ít mây', isNight ? 'Mostly clear' : 'Mostly sunny'),
+    802 => tr('Có mây', 'Partly cloudy'),
+    _ => tr('Nhiều mây', 'Cloudy'),
   };
 }
 

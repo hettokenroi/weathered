@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../data/weather_models.dart';
 import '../theme.dart';
+import '../utils/language.dart';
 import '../utils/weather_text.dart';
 
 Paint _stroke(Color color, double width) => Paint()
@@ -224,10 +225,10 @@ class Compass extends StatelessWidget {
         painter: _CompassPainter(degrees),
         child: Stack(
           children: [
-            letter(const Alignment(0, -1.02), 'B'),
-            letter(const Alignment(1.02, 0), 'Đ'),
-            letter(const Alignment(0, 1.02), 'N'),
-            letter(const Alignment(-1.02, 0), 'T'),
+            letter(const Alignment(0, -1.02), tr('B', 'N')),
+            letter(const Alignment(1.02, 0), tr('Đ', 'E')),
+            letter(const Alignment(0, 1.02), tr('N', 'S')),
+            letter(const Alignment(-1.02, 0), tr('T', 'W')),
             Center(
               child: SizedBox(
                 width: 46,
@@ -420,22 +421,22 @@ class _MoonPainter extends CustomPainter {
   final today = days.first;
   final sunrise = today.sunrise, sunset = today.sunset;
   if (sunrise == null || sunset == null) {
-    return (title: 'Mặt trời', value: '--', note: '');
+    return (title: tr('Mặt trời', 'Sun'), value: '--', note: '');
   }
   final now = report.now;
   if (now.isAfter(sunrise) && now.isBefore(sunset)) {
     return (
-      title: 'Mặt trời lặn',
+      title: tr('Mặt trời lặn', 'Sunset'),
       value: clockText(sunset),
-      note: 'Mọc lúc ${clockText(sunrise)}',
+      note: '${tr('Mọc lúc', 'Sunrise at')} ${clockText(sunrise)}',
     );
   }
   final next = now.isBefore(sunrise) || days.length < 2
       ? sunrise
       : days[1].sunrise ?? sunrise;
   return (
-    title: 'Mặt trời mọc',
+    title: tr('Mặt trời mọc', 'Sunrise'),
     value: clockText(next),
-    note: 'Lặn lúc ${clockText(sunset)}',
+    note: '${tr('Lặn lúc', 'Sunset at')} ${clockText(sunset)}',
   );
 }

@@ -8,6 +8,7 @@ import 'package:material_ui/material_ui.dart';
 import '../data/user_data.dart';
 import '../state/providers.dart';
 import '../theme.dart';
+import '../utils/language.dart';
 import '../widgets/common.dart';
 import '../widgets/icons.dart';
 import '../widgets/land_layer.dart';
@@ -164,9 +165,9 @@ class _MapScreenState extends ConsumerState<MapScreen> {
               clipBehavior: Clip.antiAlias,
               child: InkWell(
                 onTap: () => Navigator.of(context).pop(),
-                child: const Padding(
+                child: Padding(
                   padding: EdgeInsets.symmetric(horizontal: 18, vertical: 10),
-                  child: Text('Xong', style: AppText.button),
+                  child: Text(tr('Xong', 'Done'), style: AppText.button),
                 ),
               ),
             ),
@@ -182,7 +183,7 @@ class _MapScreenState extends ConsumerState<MapScreen> {
                 children: [
                   RoundButton(
                     art: UiArt.locate,
-                    label: 'Về vị trí đang xem',
+                    label: tr('Về vị trí đang xem', 'Back to current place'),
                     size: 46,
                     iconSize: 21,
                     onPressed: _goHome,
@@ -190,7 +191,7 @@ class _MapScreenState extends ConsumerState<MapScreen> {
                   const SizedBox(width: 46, child: CardDivider()),
                   RoundButton(
                     art: UiArt.list,
-                    label: 'Danh sách thành phố',
+                    label: tr('Danh sách thành phố', 'City list'),
                     size: 46,
                     iconSize: 21,
                     onPressed: () => Navigator.of(context).pushReplacement(
@@ -225,7 +226,10 @@ class _MapScreenState extends ConsumerState<MapScreen> {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 spacing: 10,
                 children: [
-                  const Text('Xem trên bản đồ', style: AppText.smallBold),
+                  Text(
+                    tr('Xem trên bản đồ', 'Show on map'),
+                    style: AppText.smallBold,
+                  ),
                   Segmented(
                     labels: [
                       for (final layer in WeatherLayer.values) layer.label,
@@ -301,7 +305,7 @@ class _Pin extends ConsumerWidget {
                 ),
               ),
               Text(
-                place.name,
+                place.label,
                 maxLines: 1,
                 style: AppText.caption.copyWith(
                   shadows: const [

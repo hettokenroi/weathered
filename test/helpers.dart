@@ -2,11 +2,14 @@ import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 
+import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_map/flutter_map.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
+import 'package:intl/date_symbol_data_local.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:weather_app/src/app.dart';
 import 'package:weather_app/src/data/account.dart';
@@ -35,6 +38,8 @@ const hanoi = Place(
   lat: 21.04,
   lon: 105.85,
 );
+
+const twoCities = UserData(places: [hcm, hanoi]);
 
 /// 17:45 ngày 25/12/2026 ở Việt Nam.
 final fixedNow = DateTime.utc(2026, 12, 25, 10, 45);
@@ -334,4 +339,32 @@ Future<Widget> testApp({
     ],
     child: const WeatherApp(),
   );
+}
+
+Future<void> loadFonts() async {
+  await initializeDateFormatting('vi');
+  // Dùng font thật để kiểm tra chữ có tràn khung hay không.
+  final loader = FontLoader('Inter');
+  for (final weight in const [200, 300, 400, 500, 600, 700]) {
+    loader.addFont(rootBundle.load('assets/fonts/Inter-$weight.ttf'));
+  }
+  await loader.load();
+}
+
+Future<void> openApp(
+  WidgetTester tester,
+  Widget app, {
+  Size size = const Size(393, 852),
+  double textScale = 1,
+}) async {
+  tester.view.physicalSize = size * 2;
+  tester.view.devicePixelRatio = 2;
+  tester.platformDispatcher.textScaleFactorTestValue = textScale;
+  // Mưa rơi mãi nên phải tắt hiệu ứng thì pumpAndSettle mới dừng.
+  tester.platformDispatcher.accessibilityFeaturesTestValue =
+      const FakeAccessibilityFeatures(disableAnimations: true);
+  addTearDown(tester.view.reset);
+  addTearDown(tester.platformDispatcher.clearAllTestValues);
+  await tester.pumpWidget(app);
+  await tester.pumpAndSettle();
 }

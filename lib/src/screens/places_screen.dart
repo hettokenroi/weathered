@@ -5,6 +5,7 @@ import 'package:material_ui/material_ui.dart';
 import '../data/user_data.dart';
 import '../state/providers.dart';
 import '../theme.dart';
+import '../utils/language.dart';
 import '../utils/weather_text.dart';
 import '../widgets/common.dart';
 import '../widgets/icons.dart';
@@ -33,9 +34,9 @@ class PlacesScreen extends ConsumerWidget {
       notifier.removePlace(place);
       showNotice(
         context,
-        'Đã xoá ${place.name}',
+        tr('Đã xoá ${place.label}', 'Removed ${place.label}'),
         action: SnackBarAction(
-          label: 'Hoàn tác',
+          label: tr('Hoàn tác', 'Undo'),
           onPressed: () => notifier.insertPlace(index, place),
         ),
       );
@@ -53,12 +54,15 @@ class PlacesScreen extends ConsumerWidget {
                 children: [
                   Row(
                     children: [
-                      const Expanded(
-                        child: Text('Thời tiết', style: AppText.title),
+                      Expanded(
+                        child: Text(
+                          tr('Thời tiết', 'Weather'),
+                          style: AppText.title,
+                        ),
                       ),
                       RoundButton(
                         art: UiArt.more,
-                        label: 'Cài đặt',
+                        label: tr('Cài đặt', 'Settings'),
                         size: 44,
                         iconSize: 22,
                         fill: AppColors.surfaceGroup,
@@ -101,7 +105,10 @@ class PlacesScreen extends ConsumerWidget {
                     ? Padding(
                         padding: const EdgeInsets.only(top: 12),
                         child: Text(
-                          'Tìm một thành phố ở ô phía trên để thêm vào đây.',
+                          tr(
+                            'Tìm một thành phố ở ô phía trên để thêm vào đây.',
+                            'Search for a city above to add it here.',
+                          ),
                           textAlign: TextAlign.center,
                           style: AppText.small.tertiary,
                         ),
@@ -125,7 +132,9 @@ class PlacesScreen extends ConsumerWidget {
                         onDismissed: (_) => remove(index),
                         child: Semantics(
                           customSemanticsActions: {
-                            const CustomSemanticsAction(label: 'Xoá'): () =>
+                            CustomSemanticsAction(
+                              label: tr('Xoá', 'Delete'),
+                            ): () =>
                                 remove(index),
                           },
                           child: PlaceCard(
@@ -172,7 +181,10 @@ class _SearchButton extends StatelessWidget {
                 color: AppColors.textTertiary,
               ),
               Expanded(
-                child: Text('Tìm thành phố', style: AppText.body.tertiary),
+                child: Text(
+                  tr('Tìm thành phố', 'Search for a city'),
+                  style: AppText.body.tertiary,
+                ),
               ),
             ],
           ),
@@ -193,7 +205,7 @@ class _DeleteBackground extends StatelessWidget {
       color: AppColors.danger,
       borderRadius: BorderRadius.circular(22),
     ),
-    child: const Text('Xoá', style: AppText.button),
+    child: Text(tr('Xoá', 'Delete'), style: AppText.button),
   );
 }
 
@@ -210,9 +222,11 @@ class _LocationPending extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.start,
       mainAxisAlignment: MainAxisAlignment.spaceBetween,
       children: [
-        const Text('Vị trí của tôi', style: AppText.subtitle),
+        Text(tr('Vị trí của tôi', 'My Location'), style: AppText.subtitle),
         Text(
-          failed ? 'Chưa lấy được vị trí' : 'Đang tìm vị trí',
+          failed
+              ? tr('Chưa lấy được vị trí', 'Couldn’t get your location')
+              : tr('Đang tìm vị trí', 'Finding your location'),
           style: AppText.small,
         ),
       ],
@@ -270,13 +284,15 @@ class PlaceCard extends ConsumerWidget {
     final today = report?.today;
     final look = report == null ? SkyLook.cloudyNight : SkyLook.of(report);
     final subtitle = place.isCurrent
-        ? 'Vị trí của tôi'
+        ? tr('Vị trí của tôi', 'My Location')
         : report == null
         ? place.subtitle
         : clockText(report.now);
     final status =
         report?.condition.text ??
-        (weather.hasError ? 'Chưa tải được' : 'Đang tải');
+        (weather.hasError
+            ? tr('Chưa tải được', 'Couldn’t load')
+            : tr('Đang tải', 'Loading'));
 
     return _CardShell(
       gradient: look.gradient,
@@ -295,7 +311,7 @@ class PlaceCard extends ConsumerWidget {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
-                      place.name,
+                      place.label,
                       style: AppText.subtitle,
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
@@ -313,10 +329,7 @@ class PlaceCard extends ConsumerWidget {
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
                 Text(units.temp(report.temp), style: AppText.cardTemp),
-                Text(
-                  'C:${units.temp(today.max)}  T:${units.temp(today.min)}',
-                  style: AppText.small,
-                ),
+                Text(highLow(units, today), style: AppText.small),
               ],
             ),
         ],

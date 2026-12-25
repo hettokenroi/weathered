@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 import '../data/user_data.dart';
 import '../state/providers.dart';
 import '../theme.dart';
+import '../utils/language.dart';
 import '../widgets/common.dart';
 import 'home_screen.dart';
 
@@ -36,12 +37,12 @@ class PreviewScreen extends ConsumerWidget {
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
                 TextAction(
-                  'Hủy',
+                  tr('Hủy', 'Cancel'),
                   color: AppColors.textPrimary,
                   onPressed: () => Navigator.of(context).pop(),
                 ),
                 TextAction(
-                  saved < 0 ? 'Thêm' : 'Mở',
+                  saved < 0 ? tr('Thêm', 'Add') : tr('Mở', 'Open'),
                   bold: true,
                   color: AppColors.textPrimary,
                   onPressed: () {

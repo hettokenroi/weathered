@@ -4,6 +4,7 @@ import 'package:firebase_core/firebase_core.dart';
 import 'package:flutter/foundation.dart';
 import 'package:google_sign_in/google_sign_in.dart';
 
+import '../utils/language.dart';
 import 'account.dart';
 import 'cloud_data.dart';
 import 'firebase_options.dart';
@@ -42,8 +43,6 @@ Future<Backend?> connectFirebase() async {
   if (kIsWeb) {
     store.settings = store.settings.copyWith(persistenceEnabled: true);
   }
-  // Thư đặt lại mật khẩu viết bằng tiếng Việt.
-  await auth.setLanguageCode('vi');
   return Backend(FirebaseAccounts(auth), FirestoreCloud(store));
 }
 
@@ -99,8 +98,12 @@ class FirebaseAccounts implements AccountService {
   );
 
   @override
-  Future<void> sendPasswordReset(String email) =>
-      _guard(() => _auth.sendPasswordResetEmail(email: email));
+  Future<void> sendPasswordReset(String email) => _guard(() async {
+    // Thư viết bằng thứ tiếng đang chọn trong app.
+    await _auth.setLanguageCode(language.name);
+    await _auth.sendPasswordResetEmail(email: email);
+    return null;
+  });
 
   @override
   Future<bool> confirmIdentity({String? password}) => _guard(() async {

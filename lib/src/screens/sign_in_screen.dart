@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 import '../data/account.dart';
 import '../state/account.dart';
 import '../theme.dart';
+import '../utils/language.dart';
 import '../widgets/common.dart';
 import '../widgets/icons.dart';
 import '../widgets/sky.dart';
@@ -27,9 +28,16 @@ class _SignInScreenState extends ConsumerState<SignInScreen> {
     showNotice(
       context,
       backend.isLoading || backend.hasError
-          ? 'Chưa kết nối được để đăng nhập. Bạn thử lại sau ít giây.'
-          : 'Bản này chưa mở đăng nhập. Thành phố và cài đặt của bạn đang '
-                'được lưu trên máy.',
+          ? tr(
+              'Chưa kết nối được để đăng nhập. Bạn thử lại sau ít giây.',
+              'Couldn’t connect to sign in. Try again in a few seconds.',
+            )
+          : tr(
+              'Bản này chưa mở đăng nhập. Thành phố và cài đặt của bạn đang '
+                  'được lưu trên máy.',
+              'Sign-in isn’t available in this build. Your cities and '
+                  'settings are saved on this device.',
+            ),
     );
     if (backend.hasError) ref.invalidate(backendProvider);
     return false;
@@ -64,20 +72,29 @@ class _SignInScreenState extends ConsumerState<SignInScreen> {
     return IntroLayout(
       look: SkyLook.night,
       art: WeatherArt.partlyMoon,
-      title: 'Giữ thành phố của bạn trên mọi máy',
-      text:
-          'Đăng nhập để danh sách thành phố và đơn vị đo có sẵn khi bạn đổi '
-          'điện thoại.',
+      title: tr(
+        'Giữ thành phố của bạn trên mọi máy',
+        'Keep your cities on every device',
+      ),
+      text: tr(
+        'Đăng nhập để danh sách thành phố và đơn vị đo có sẵn khi bạn đổi '
+            'điện thoại.',
+        'Sign in so your cities and units are ready when you change '
+            'phones.',
+      ),
       actions: [
         BigButton(
-          'Tiếp tục với Google',
+          tr('Tiếp tục với Google', 'Continue with Google'),
           primary: true,
           busy: _busy,
           onPressed: _google,
         ),
-        BigButton('Tiếp tục với email', onPressed: _busy ? null : _email),
+        BigButton(
+          tr('Tiếp tục với email', 'Continue with email'),
+          onPressed: _busy ? null : _email,
+        ),
         TextAction(
-          'Dùng không cần tài khoản',
+          tr('Dùng không cần tài khoản', 'Use without an account'),
           color: AppColors.textPrimary,
           onPressed: () => Navigator.of(context).pop(),
         ),

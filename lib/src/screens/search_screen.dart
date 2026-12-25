@@ -8,6 +8,7 @@ import '../data/vietnam.dart';
 import '../data/weather_api.dart';
 import '../state/providers.dart';
 import '../theme.dart';
+import '../utils/language.dart';
 import '../widgets/common.dart';
 import '../widgets/icons.dart';
 import 'preview_screen.dart';
@@ -79,14 +80,16 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
   // OpenWeather hay trả về nơi không liên quan khi chữ gõ còn dở.
   static bool _matches(Place place, String query) {
     final words = foldAccents(query).split(RegExp(r'[\s,]+'));
-    final name = foldAccents('${place.name} ${place.subtitle}');
+    final name = foldAccents(
+      '${place.name} ${place.englishName} ${place.subtitle}',
+    );
     return words.every((word) => word.isEmpty || name.contains(word));
   }
 
   // Cùng tên mà ở sát nhau, hoặc dòng phụ giống hệt thì coi là một nơi.
   static bool _shown(Place place, List<Place> others) => others.any(
     (other) =>
-        foldAccents(other.name) == foldAccents(place.name) &&
+        foldAccents(other.label) == foldAccents(place.label) &&
         (other.subtitle == place.subtitle ||
             (other.lat - place.lat).abs() < 0.12 &&
                 (other.lon - place.lon).abs() < 0.12),
@@ -132,7 +135,7 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
                       ),
                       cursorColor: AppColors.link,
                       decoration: InputDecoration(
-                        hintText: 'Tìm thành phố',
+                        hintText: tr('Tìm thành phố', 'Search for a city'),
                         hintStyle: AppText.body.tertiary,
                         filled: true,
                         fillColor: AppColors.surfaceGroup,
@@ -152,7 +155,7 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
                         suffixIcon: _text.text.isEmpty
                             ? null
                             : IconButton(
-                                tooltip: 'Xoá chữ',
+                                tooltip: tr('Xoá chữ', 'Clear text'),
                                 onPressed: () {
                                   _text.clear();
                                   _onChanged('');
@@ -171,7 +174,7 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
                     ),
                   ),
                   TextAction(
-                    'Hủy',
+                    tr('Hủy', 'Cancel'),
                     onPressed: () => Navigator.of(context).pop(),
                   ),
                 ],
@@ -191,21 +194,30 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
                   if (typed) ...[
                     ..._rows(results),
                     if (_searching)
-                      const _Note('Đang tìm thêm')
+                      _Note(tr('Đang tìm thêm', 'Searching for more'))
                     else if (results.isEmpty)
                       _Note(
                         _failed
-                            ? 'Chưa tìm thêm được. Bạn kiểm tra mạng rồi gõ '
-                                  'lại.'
-                            : 'Không thấy nơi nào tên '
-                                  '“${_text.text.trim()}”. Bạn thử gõ tên đầy '
-                                  'đủ, hoặc tên tỉnh.',
+                            ? tr(
+                                'Chưa tìm thêm được. Bạn kiểm tra mạng rồi gõ '
+                                    'lại.',
+                                'Couldn’t search further. Check your '
+                                    'connection and type again.',
+                              )
+                            : tr(
+                                'Không thấy nơi nào tên '
+                                    '“${_text.text.trim()}”. Bạn thử gõ tên '
+                                    'đầy đủ, hoặc tên tỉnh.',
+                                'No place found for '
+                                    '“${_text.text.trim()}”. Try the full '
+                                    'name, or the name of the province.',
+                              ),
                       ),
                   ] else if (recent.isNotEmpty) ...[
                     Padding(
                       padding: const EdgeInsets.only(top: 14),
                       child: Text(
-                        'Tìm gần đây',
+                        tr('Tìm gần đây', 'Recent searches'),
                         style: AppText.smallBold.tertiary,
                       ),
                     ),
@@ -230,7 +242,7 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Text(place.name, style: AppText.row),
+              Text(place.label, style: AppText.row),
               if (place.subtitle.isNotEmpty)
                 Text(place.subtitle, style: AppText.small.tertiary),
             ],

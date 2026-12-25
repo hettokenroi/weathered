@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../data/weather_models.dart';
 import '../theme.dart';
+import '../utils/language.dart';
 import '../utils/weather_text.dart';
 import 'common.dart';
 import 'gauges.dart';
@@ -70,7 +71,9 @@ class HourlyCard extends StatelessWidget {
               children: [
                 for (final (index, hour) in hours.indexed)
                   _HourCell(
-                    label: index == 0 ? 'Bây giờ' : '${hour.time.hour} giờ',
+                    label: index == 0
+                        ? tr('Bây giờ', 'Now')
+                        : hourText(hour.time.hour),
                     condition: index == 0 ? report.condition : hour.condition,
                     chance: index == 0 ? 0 : hour.rainChance,
                     temp: units.temp(index == 0 ? report.temp : hour.temp),
@@ -149,7 +152,10 @@ class DailyCard extends StatelessWidget {
         children: [
           Padding(
             padding: const EdgeInsets.fromLTRB(16, 0, 16, 12),
-            child: CardLabel(UiArt.calendar, 'Dự báo ${days.length} ngày'),
+            child: CardLabel(
+              UiArt.calendar,
+              tr('Dự báo ${days.length} ngày', '${days.length}-day forecast'),
+            ),
           ),
           for (final (index, day) in days.indexed) ...[
             const Padding(
@@ -251,7 +257,7 @@ class AirCard extends StatelessWidget {
     child: Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        const CardLabel(UiArt.leaf, 'Chất lượng không khí'),
+        CardLabel(UiArt.leaf, tr('Chất lượng không khí', 'Air quality')),
         const SizedBox(height: 8),
         Text(airLevel(air.level), style: AppText.subtitle),
         const SizedBox(height: 8),
@@ -353,18 +359,24 @@ class WindCard extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.start,
         spacing: 12,
         children: [
-          const CardLabel(UiArt.wind, 'Gió'),
+          CardLabel(UiArt.wind, tr('Gió', 'Wind')),
           Row(
             spacing: 20,
             children: [
               Expanded(
                 child: Column(
                   children: [
-                    row('Tốc độ', units.wind(report.windSpeed)),
+                    row(tr('Tốc độ', 'Speed'), units.wind(report.windSpeed)),
                     const CardDivider(),
-                    row('Hướng', windDirection(report.windDegrees)),
+                    row(
+                      tr('Hướng', 'Direction'),
+                      windDirection(report.windDegrees),
+                    ),
                     const CardDivider(),
-                    row('Cấp gió', 'Cấp ${windForce(report.windSpeed)}'),
+                    row(
+                      tr('Cấp gió', 'Beaufort'),
+                      '${tr('Cấp', 'Force')} ${windForce(report.windSpeed)}',
+                    ),
                   ],
                 ),
               ),
@@ -406,16 +418,17 @@ class DetailTiles extends StatelessWidget {
         TilePair(
           InfoTile(
             art: UiArt.thermometer,
-            title: 'Cảm nhận',
+            title: tr('Cảm nhận', 'Feels like'),
             value: units.temp(report.feelsLike),
             note: feelsLikeNote(report),
           ),
           InfoTile(
             art: UiArt.sun,
-            title: 'Chỉ số UV',
+            title: tr('Chỉ số UV', 'UV index'),
             value: '${report.uvi.round()}',
             onTap: onUvTap,
-            note: 'Hôm nay cao nhất ${today.uvi.round()}',
+            note:
+                '${tr('Hôm nay cao nhất', 'Today’s high:')} ${today.uvi.round()}',
             middle: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               spacing: 8,
@@ -443,38 +456,42 @@ class DetailTiles extends StatelessWidget {
           ),
           InfoTile(
             art: UiArt.umbrella,
-            title: 'Lượng mưa',
+            title: tr('Lượng mưa', 'Precipitation'),
             value: units.rain(today.rainMm),
             note: tomorrowRain < 0.1
-                ? 'Ngày mai không mưa.'
-                : 'Ngày mai: ${units.rain(tomorrowRain)}',
-            middle: const Text('trong hôm nay', style: AppText.smallBold),
+                ? tr('Ngày mai không mưa.', 'No rain tomorrow.')
+                : '${tr('Ngày mai:', 'Tomorrow:')} ${units.rain(tomorrowRain)}',
+            middle: Text(
+              tr('trong hôm nay', 'today'),
+              style: AppText.smallBold,
+            ),
           ),
         ),
         TilePair(
           InfoTile(
             art: UiArt.eye,
-            title: 'Tầm nhìn',
+            title: tr('Tầm nhìn', 'Visibility'),
             value: visibilityText(report.visibility),
             note: visibilityNote(report.visibility),
           ),
           InfoTile(
             art: UiArt.droplets,
-            title: 'Độ ẩm',
+            title: tr('Độ ẩm', 'Humidity'),
             value: '${report.humidity}%',
-            note: 'Điểm sương: ${units.temp(report.dewPoint)}',
+            note:
+                '${tr('Điểm sương:', 'Dew point:')} ${units.temp(report.dewPoint)}',
           ),
         ),
         TilePair(
           InfoTile(
             art: UiArt.moon,
-            title: 'Mặt trăng',
+            title: tr('Mặt trăng', 'Moon'),
             note: moonName(today.moonPhase),
             middle: Center(child: MoonDisc(today.moonPhase)),
           ),
           InfoTile(
             art: UiArt.gauge,
-            title: 'Áp suất',
+            title: tr('Áp suất', 'Pressure'),
             middle: Center(
               child: PressureDial(
                 hpa: report.pressure,

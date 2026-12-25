@@ -88,7 +88,7 @@ class DayChart extends StatelessWidget {
                   for (final hour in const [0, 6, 12, 18])
                     Expanded(
                       child: Text(
-                        '$hour giờ',
+                        hourText(hour),
                         maxLines: 1,
                         style: AppText.caption.tertiary,
                       ),

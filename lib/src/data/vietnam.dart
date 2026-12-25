@@ -1,3 +1,6 @@
+/// Tên tạm cho vị trí của máy khi chưa biết đó là đâu.
+const unnamedPlace = 'Vị trí của tôi';
+
 const _accents = {
   'a': 'àáảãạăằắẳẵặâầấẩẫậäåāą',
   'e': 'èéẻẽẹêềếểễệëēęě',
@@ -38,6 +41,30 @@ String shortPlaceName(String name) {
     RegExp('^(Thành phố|Thị xã|Thị trấn|Phường|Xã|Huyện) (?=\\D)'),
     '',
   );
+}
+
+/// Tên một nơi ở Việt Nam khi viết trong câu tiếng Anh: "Đà Nẵng" thành
+/// "Da Nang", "Quận 1" thành "District 1".
+String plainPlaceName(String name) {
+  const special = {
+    unnamedPlace: 'My Location',
+    'TP. Hồ Chí Minh': 'Ho Chi Minh City',
+    'Hà Nội': 'Hanoi',
+  };
+  if (special[name] case final known?) return known;
+  final part = RegExp(r'^(Quận|Phường) (.+)$').firstMatch(name);
+  if (part != null) {
+    final kind = part[1] == 'Quận' ? 'District' : 'Ward';
+    final rest = plainPlaceName(part[2]!);
+    return int.tryParse(rest) == null ? '$rest $kind' : '$kind $rest';
+  }
+  final out = StringBuffer();
+  for (final rune in name.runes) {
+    final char = String.fromCharCode(rune);
+    final plain = foldAccents(char);
+    out.write(char == char.toLowerCase() ? plain : plain.toUpperCase());
+  }
+  return out.toString();
 }
 
 /// Tỉnh cũ sang tỉnh sau khi sắp xếp năm 2025. OpenWeather còn dùng tên cũ.

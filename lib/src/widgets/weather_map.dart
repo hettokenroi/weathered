@@ -6,55 +6,73 @@ import 'package:material_ui/material_ui.dart';
 import '../api/api_key.dart';
 import '../data/user_data.dart';
 import '../theme.dart';
+import '../utils/language.dart';
 import 'common.dart';
 import 'icons.dart';
 import 'land_layer.dart';
 
 /// Các lớp thời tiết của OpenWeather và bảng màu để làm chú giải.
 enum WeatherLayer {
-  rain(
-    'precipitation_new',
-    'Mưa',
-    'Lượng mưa',
-    [Color(0xFF3A5DFF), Color(0xFF3F7BFF), Color(0xFF49B6E8)],
-    ['Rất lớn', 'Lớn', 'Vừa', 'Nhẹ'],
-  ),
-  temperature('temp_new', 'Nhiệt độ', 'Nhiệt độ', [
+  rain('precipitation_new', [
+    Color(0xFF3A5DFF),
+    Color(0xFF3F7BFF),
+    Color(0xFF49B6E8),
+  ]),
+  temperature('temp_new', [
     Color(0xFFFC8014),
     Color(0xFFFFF028),
     Color(0xFFC2FF28),
     Color(0xFF20C4E8),
-  ], []),
-  wind(
-    'wind_new',
-    'Gió',
-    'Gió',
-    [Color(0xFF7A4FC0), Color(0xFFB364BC), Color(0xFFEECECE)],
-    ['Bão', 'Mạnh', 'Vừa', 'Nhẹ'],
-  ),
-  clouds(
-    'clouds_new',
-    'Mây',
-    'Mây',
-    [Color(0xFFF2F4F8), Color(0xFF9FB0BA), Color(0xFF4A6671)],
-    ['Kín trời', 'Nhiều', 'Vừa', 'Ít'],
-  );
+  ]),
+  wind('wind_new', [Color(0xFF7A4FC0), Color(0xFFB364BC), Color(0xFFEECECE)]),
+  clouds('clouds_new', [
+    Color(0xFFF2F4F8),
+    Color(0xFF9FB0BA),
+    Color(0xFF4A6671),
+  ]);
 
-  const WeatherLayer(
-    this.path,
-    this.label,
-    this.legend,
-    this.colors,
-    this.levels,
-  );
+  const WeatherLayer(this.path, this.colors);
 
   final String path;
-  final String label;
-  final String legend;
 
   /// Từ nhiều đến ít.
   final List<Color> colors;
-  final List<String> levels;
+
+  String get label => switch (this) {
+    rain => tr('Mưa', 'Rain'),
+    temperature => tr('Nhiệt độ', 'Temp'),
+    wind => tr('Gió', 'Wind'),
+    clouds => tr('Mây', 'Clouds'),
+  };
+
+  String get legend => switch (this) {
+    rain => tr('Lượng mưa', 'Precipitation'),
+    temperature => tr('Nhiệt độ', 'Temperature'),
+    _ => label,
+  };
+
+  /// Tên các mức, cũng từ nhiều đến ít. Nhiệt độ thì dùng số.
+  List<String> get levels => switch (this) {
+    rain => [
+      tr('Rất lớn', 'Very heavy'),
+      tr('Lớn', 'Heavy'),
+      tr('Vừa', 'Moderate'),
+      tr('Nhẹ', 'Light'),
+    ],
+    temperature => const [],
+    wind => [
+      tr('Bão', 'Storm'),
+      tr('Mạnh', 'Strong'),
+      tr('Vừa', 'Moderate'),
+      tr('Nhẹ', 'Light'),
+    ],
+    clouds => [
+      tr('Kín trời', 'Overcast'),
+      tr('Nhiều', 'Mostly'),
+      tr('Vừa', 'Partly'),
+      tr('Ít', 'Few'),
+    ],
+  };
 }
 
 /// Ô bản đồ của OpenWeather. Test thay bằng nguồn trống.
@@ -118,12 +136,12 @@ class RainMapCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) => GlassCard(
     onTap: onTap,
-    semanticLabel: 'Mở bản đồ lượng mưa',
+    semanticLabel: tr('Mở bản đồ lượng mưa', 'Open the precipitation map'),
     child: Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       spacing: 12,
       children: [
-        const CardLabel(UiArt.umbrella, 'Lượng mưa'),
+        CardLabel(UiArt.umbrella, tr('Lượng mưa', 'Precipitation')),
         ClipRRect(
           borderRadius: BorderRadius.circular(12),
           child: SizedBox(
@@ -171,7 +189,7 @@ class RainMapCard extends StatelessWidget {
                             ),
                             Flexible(
                               child: Text(
-                                place.name,
+                                place.label,
                                 maxLines: 1,
                                 overflow: TextOverflow.ellipsis,
                                 style: AppText.caption.copyWith(

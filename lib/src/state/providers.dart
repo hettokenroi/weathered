@@ -10,8 +10,10 @@ import '../data/location_service.dart';
 import '../data/notification_service.dart';
 import '../data/place_index.dart';
 import '../data/user_data.dart';
+import '../data/vietnam.dart';
 import '../data/weather_api.dart';
 import '../data/weather_models.dart';
+import '../utils/language.dart';
 import '../utils/weather_text.dart';
 
 /// Dự báo mới hơn mức này thì không tải lại.
@@ -57,9 +59,15 @@ final userProvider = NotifierProvider<UserNotifier, UserData>(UserNotifier.new);
 
 class UserNotifier extends Notifier<UserData> {
   @override
-  UserData build() => ref.watch(userStoreProvider).read();
+  UserData build() {
+    final data = ref.watch(userStoreProvider).read();
+    language = data.settings.language;
+    return data;
+  }
 
   void _save(UserData data) {
+    // Gán trước, để mọi nơi vẽ lại theo [state] là đã đúng tiếng.
+    language = data.settings.language;
     state = data;
     unawaited(ref.read(userStoreProvider).write(data));
   }
@@ -119,7 +127,6 @@ final currentPlaceProvider =
 
 class CurrentPlaceNotifier extends AsyncNotifier<Place?> {
   static const _key = 'current_place';
-  static const _unnamed = 'Vị trí của tôi';
 
   @override
   Future<Place?> build() async {
@@ -142,6 +149,7 @@ class CurrentPlaceNotifier extends AsyncNotifier<Place?> {
     name: place.name,
     region: place.region,
     country: place.country,
+    english: place.english,
     lat: place.lat,
     lon: place.lon,
     isCurrent: true,
@@ -151,10 +159,10 @@ class CurrentPlaceNotifier extends AsyncNotifier<Place?> {
     final (lat, lon) = await ref.read(locationServiceProvider).locate(ask: ask);
     final here = Place(name: '', lat: lat, lon: lon, isCurrent: true);
     final last = _read();
-    if (last == here && last!.name != _unnamed) return last;
+    if (last == here && last!.name != unnamedPlace) return last;
 
     final index = await ref.read(placeIndexProvider.future);
-    var place = Place(name: _unnamed, lat: lat, lon: lon);
+    var place = Place(name: unnamedPlace, lat: lat, lon: lon);
     try {
       place = await ref
           .read(weatherApiProvider)

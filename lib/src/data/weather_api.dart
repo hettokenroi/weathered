@@ -100,7 +100,8 @@ class WeatherApi {
     final found = json as List;
     final place = found.isEmpty ? null : _place(found.first, countries);
     return Place(
-      name: place?.name ?? 'Vị trí của tôi',
+      name: place?.name ?? unnamedPlace,
+      english: place?.english ?? '',
       region: place?.region ?? '',
       country: place?.country ?? '',
       lat: lat,
@@ -112,8 +113,10 @@ class WeatherApi {
   Place _place(Map<String, dynamic> json, Map<String, String> countries) {
     final code = json['country'] as String? ?? '';
     final names = json['local_names'] as Map<String, dynamic>? ?? const {};
+    final name = json['name'] as String;
     return Place(
-      name: shortPlaceName(names['vi'] as String? ?? json['name'] as String),
+      name: shortPlaceName(names['vi'] as String? ?? name),
+      english: code == 'VN' ? '' : names['en'] as String? ?? name,
       region: regionName(json['state'] as String? ?? '', code),
       country: countries[code] ?? code,
       lat: (json['lat'] as num).toDouble(),

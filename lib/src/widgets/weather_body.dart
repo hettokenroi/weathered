@@ -10,6 +10,7 @@ import '../screens/day_detail_screen.dart';
 import '../screens/map_screen.dart';
 import '../state/providers.dart';
 import '../theme.dart';
+import '../utils/language.dart';
 import '../utils/weather_text.dart';
 import 'common.dart';
 import 'icons.dart';
@@ -149,13 +150,13 @@ class _WeatherBodyState extends ConsumerState<WeatherBody> {
                   ),
                   const SizedBox(height: 26),
                   Text(
-                    'Thời tiết cho ${widget.place.name}',
+                    '${tr('Thời tiết cho', 'Weather for')} ${widget.place.label}',
                     textAlign: TextAlign.center,
                     style: AppText.smallBold,
                   ),
                   const SizedBox(height: 2),
                   Text(
-                    'Dữ liệu từ OpenWeather, cập nhật lúc '
+                    '${tr('Dữ liệu từ OpenWeather, cập nhật lúc', 'Data from OpenWeather, updated at')} '
                     '${fetchedText(report.fetchedAt)}',
                     textAlign: TextAlign.center,
                     style: AppText.caption.secondary,
@@ -285,19 +286,22 @@ class _Header extends StatelessWidget {
             line(
               22 - 6 * progress,
               (1 - progress * 3).clamp(0.0, 1.0),
-              const Row(
+              Row(
                 mainAxisSize: MainAxisSize.min,
                 spacing: 5,
                 children: [
                   UiIcon(UiArt.navigation, size: 11),
-                  Text('Vị trí của tôi', style: AppText.caption),
+                  Text(
+                    tr('Vị trí của tôi', 'My Location'),
+                    style: AppText.caption,
+                  ),
                 ],
               ),
             ),
           line(
             nameTop + (16 - nameTop) * progress,
             1,
-            Text(place.name, style: AppText.place),
+            Text(place.label, style: AppText.place),
           ),
           line(
             16 + 42 * scale,
@@ -322,11 +326,11 @@ class _Header extends StatelessWidget {
             rangeTop,
             visible(rangeTop + 27 * scale),
             Text(
-              'C:${units.temp(today.max)}  T:${units.temp(today.min)}',
+              highLow(units, today),
               style: AppText.subtitle,
               semanticsLabel:
-                  'Cao nhất ${units.temp(today.max)}, '
-                  'thấp nhất ${units.temp(today.min)}',
+                  '${tr('Cao nhất', 'High')} ${units.temp(today.max)}, '
+                  '${tr('thấp nhất', 'low')} ${units.temp(today.min)}',
             ),
           ),
         ],
@@ -349,9 +353,12 @@ class _OldDataBanner extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final reason = switch (failure.kind) {
-      FailureKind.offline => 'Không có mạng.',
-      FailureKind.server => 'Chưa cập nhật được.',
-      FailureKind.limit => 'Đã hết lượt tải hôm nay.',
+      FailureKind.offline => tr('Không có mạng.', 'You’re offline.'),
+      FailureKind.server => tr('Chưa cập nhật được.', 'Couldn’t update.'),
+      FailureKind.limit => tr(
+        'Đã hết lượt tải hôm nay.',
+        'Today’s limit reached.',
+      ),
     };
     return Padding(
       padding: const EdgeInsets.only(top: 8),
@@ -368,7 +375,8 @@ class _OldDataBanner extends StatelessWidget {
             const UiIcon(UiArt.cloudOff, size: 20),
             Expanded(
               child: Text(
-                '$reason Dữ liệu lúc ${fetchedText(fetchedAt)}.',
+                '$reason ${tr('Dữ liệu lúc', 'Data from')} '
+                '${fetchedText(fetchedAt)}.',
                 style: AppText.small,
                 maxLines: 2,
               ),
@@ -380,7 +388,7 @@ class _OldDataBanner extends StatelessWidget {
                 padding: const EdgeInsets.symmetric(horizontal: 8),
                 textStyle: AppText.smallBold.copyWith(fontFamily: 'Inter'),
               ),
-              child: const Text('Thử lại'),
+              child: Text(tr('Thử lại', 'Try again')),
             ),
           ],
         ),

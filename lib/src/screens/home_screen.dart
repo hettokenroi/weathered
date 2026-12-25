@@ -9,6 +9,7 @@ import '../data/user_data.dart';
 import '../data/weather_api.dart';
 import '../state/providers.dart';
 import '../theme.dart';
+import '../utils/language.dart';
 import '../widgets/common.dart';
 import '../widgets/icons.dart';
 import '../widgets/sky.dart';
@@ -194,9 +195,16 @@ class _BottomBar extends StatelessWidget {
         child: Row(
           mainAxisAlignment: MainAxisAlignment.spaceBetween,
           children: [
-            RoundButton(art: UiArt.map, label: 'Bản đồ', onPressed: onMap),
+            RoundButton(
+              art: UiArt.map,
+              label: tr('Bản đồ', 'Map'),
+              onPressed: onMap,
+            ),
             Semantics(
-              label: 'Trang ${page + 1} trên $count',
+              label: tr(
+                'Trang ${page + 1} trên $count',
+                'Page ${page + 1} of $count',
+              ),
               child: Row(
                 spacing: 8,
                 children: [
@@ -220,7 +228,7 @@ class _BottomBar extends StatelessWidget {
             ),
             RoundButton(
               art: UiArt.list,
-              label: 'Danh sách thành phố',
+              label: tr('Danh sách thành phố', 'City list'),
               onPressed: onList,
             ),
           ],
@@ -245,24 +253,27 @@ class _CurrentPage extends ConsumerWidget {
       .when(
         skipLoadingOnReload: true,
         data: (place) => place == null
-            ? const LoadingPage('Đang tìm vị trí của bạn')
+            ? LoadingPage(
+                tr('Đang tìm vị trí của bạn', 'Finding your location'),
+              )
             : PlacePage(
                 key: ValueKey(place.key),
                 place: place,
                 bottomInset: bottomInset,
                 onList: onList,
               ),
-        loading: () => const LoadingPage('Đang tìm vị trí của bạn'),
+        loading: () =>
+            LoadingPage(tr('Đang tìm vị trí của bạn', 'Finding your location')),
         error: (error, _) {
           final problem = error is LocationFailure
               ? error.problem
               : LocationProblem.unavailable;
           return MessagePage(
-            title: 'Chưa lấy được vị trí',
+            title: tr('Chưa lấy được vị trí', 'Couldn’t get your location'),
             text: locationHelp(problem),
-            action: 'Thử lại',
+            action: tr('Thử lại', 'Try again'),
             onAction: () => ref.invalidate(currentPlaceProvider),
-            secondAction: 'Mở danh sách thành phố',
+            secondAction: tr('Mở danh sách thành phố', 'Open city list'),
             onSecondAction: onList,
           );
         },
@@ -270,14 +281,22 @@ class _CurrentPage extends ConsumerWidget {
 }
 
 String locationHelp(LocationProblem problem) => switch (problem) {
-  LocationProblem.denied || LocationProblem.blocked =>
+  LocationProblem.denied || LocationProblem.blocked => tr(
     'App chưa được phép xem vị trí. Bạn bật quyền trong cài đặt của máy, '
         'hoặc tự chọn thành phố.',
-  LocationProblem.off =>
+    'The app isn’t allowed to see your location. Turn it on in your '
+        'device settings, or choose a city.',
+  ),
+  LocationProblem.off => tr(
     'Máy đang tắt định vị. Bạn bật định vị rồi thử lại, hoặc tự chọn '
         'thành phố.',
-  LocationProblem.unavailable =>
+    'Location is off on this device. Turn it on and try again, or choose '
+        'a city.',
+  ),
+  LocationProblem.unavailable => tr(
     'Máy chưa trả về vị trí. Bạn thử lại, hoặc tự chọn thành phố.',
+    'The device didn’t return a location. Try again, or choose a city.',
+  ),
 };
 
 /// Thời tiết của một nơi, kèm lúc đang tải và lúc lỗi.
@@ -305,25 +324,34 @@ class PlacePage extends ConsumerWidget {
           topInset: topInset,
           bottomInset: bottomInset,
         ),
-        loading: () => LoadingPage(place.name),
+        loading: () => LoadingPage(place.label),
         error: (error, _) {
           final kind = error is WeatherFailure
               ? error.kind
               : FailureKind.server;
           return MessagePage(
-            title: 'Chưa tải được thời tiết',
+            title: tr('Chưa tải được thời tiết', 'Couldn’t load the weather'),
             text: switch (kind) {
-              FailureKind.offline =>
-                'Kiểm tra mạng rồi thử lại. Danh sách thành phố của bạn vẫn '
-                    'còn.',
-              FailureKind.limit =>
+              FailureKind.offline => tr(
+                'Kiểm tra mạng rồi thử lại. Danh sách thành phố của bạn '
+                    'vẫn còn.',
+                'Check your connection and try again. Your cities are '
+                    'still here.',
+              ),
+              FailureKind.limit => tr(
                 'Hôm nay đã hết lượt tải dữ liệu. Bạn thử lại vào ngày mai.',
-              FailureKind.server =>
+                'Today’s data limit has been reached. Try again tomorrow.',
+              ),
+              FailureKind.server => tr(
                 'Nguồn dữ liệu đang có trục trặc. Bạn thử lại sau ít phút.',
+                'The data source is having trouble. Try again in a few minutes.',
+              ),
             },
-            action: 'Thử lại',
+            action: tr('Thử lại', 'Try again'),
             onAction: () => ref.read(weatherProvider(place).notifier).refresh(),
-            secondAction: onList == null ? null : 'Mở danh sách thành phố',
+            secondAction: onList == null
+                ? null
+                : tr('Mở danh sách thành phố', 'Open city list'),
             onSecondAction: onList,
           );
         },

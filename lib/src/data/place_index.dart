@@ -15,7 +15,7 @@ class PlaceIndex {
     final countries = (json['countries'] as Map).cast<String, String>();
     return PlaceIndex._(countries, [
       for (final row in json['places'] as List)
-        _Entry(
+        _Entry.of(
           Place(
             name: row[0] as String,
             region: row[3] as String,
@@ -23,7 +23,7 @@ class PlaceIndex {
             lat: (row[4] as num).toDouble(),
             lon: (row[5] as num).toDouble(),
           ),
-          '${foldAccents(row[0] as String)} ${foldAccents(row[1] as String)}',
+          row[1] as String,
           isVietnam: row[2] == 'VN',
         ),
     ]);
@@ -44,8 +44,10 @@ class PlaceIndex {
     if (text.isEmpty) return const [];
     final buckets = List.generate(4, (_) => <Place>[]);
     for (final entry in _entries) {
-      final starts = entry.search.startsWith(text);
-      if (!starts && !entry.search.contains(' $text')) continue;
+      final starts = entry.names.any((name) => name.startsWith(text));
+      if (!starts && !entry.names.any((name) => name.contains(' $text'))) {
+        continue;
+      }
       buckets[(entry.isVietnam ? 0 : 2) + (starts ? 0 : 1)].add(entry.place);
     }
     return buckets.expand((places) => places).take(limit).toList();
@@ -53,8 +55,16 @@ class PlaceIndex {
 }
 
 class _Entry {
-  const _Entry(this.place, this.search, {required this.isVietnam});
+  _Entry.of(this.place, String otherName, {required this.isVietnam})
+    : names = {
+        foldAccents(place.name),
+        foldAccents(place.englishName),
+        foldAccents(otherName),
+      }.where((name) => name.isNotEmpty).toList();
+
   final Place place;
-  final String search;
+
+  /// Tên tiếng Việt, tiếng Anh và tên khác, đều đã bỏ dấu.
+  final List<String> names;
   final bool isVietnam;
 }

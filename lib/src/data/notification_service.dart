@@ -2,6 +2,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import 'package:timezone/timezone.dart' as tz;
 
+import '../utils/language.dart';
 import '../utils/weather_text.dart';
 import 'user_data.dart';
 import 'weather_models.dart';
@@ -45,9 +46,15 @@ List<PlannedNotice> planNotices(
         PlannedNotice(
           100 + notices.length,
           at,
-          'Sắp mưa ở ${place.name}',
-          '${hours[i].condition.text} từ khoảng ${hours[i].time.hour} giờ, '
-              'khả năng ${percent(hours[i].rainChance)}.',
+          tr('Sắp mưa ở ${place.label}', 'Rain soon in ${place.label}'),
+          tr(
+            '${hours[i].condition.text} từ khoảng '
+                '${hourText(hours[i].time.hour)}, '
+                'khả năng ${percent(hours[i].rainChance)}.',
+            '${hours[i].condition.text} from around '
+                '${hourText(hours[i].time.hour)}, '
+                '${percent(hours[i].rainChance)} chance.',
+          ),
         ),
       );
     }
@@ -64,15 +71,18 @@ List<PlannedNotice> planNotices(
       );
       if (!at.isAfter(now)) continue;
       final rain = day.rainChance >= 0.2
-          ? ' Khả năng mưa ${percent(day.rainChance)}.'
+          ? tr(
+              ' Khả năng mưa ${percent(day.rainChance)}.',
+              ' ${percent(day.rainChance)} chance of rain.',
+            )
           : '';
       notices.add(
         PlannedNotice(
           200 + index,
           at,
-          'Thời tiết ${place.name} hôm nay',
-          '${day.condition.text}, ${units.temp(day.min)} đến '
-              '${units.temp(day.max)}.$rain',
+          tr('Thời tiết ${place.label} hôm nay', 'Today in ${place.label}'),
+          '${day.condition.text}, ${units.temp(day.min)} '
+          '${tr('đến', 'to')} ${units.temp(day.max)}.$rain',
         ),
       );
     }
@@ -152,15 +162,18 @@ class NotificationService {
         title: notice.title,
         body: notice.body,
         scheduledDate: tz.TZDateTime.from(notice.at.toUtc(), tz.UTC),
-        notificationDetails: const NotificationDetails(
+        notificationDetails: NotificationDetails(
           android: AndroidNotificationDetails(
             'forecast',
-            'Dự báo thời tiết',
-            channelDescription: 'Báo sắp mưa và dự báo mỗi sáng',
+            tr('Dự báo thời tiết', 'Weather forecast'),
+            channelDescription: tr(
+              'Báo sắp mưa và dự báo mỗi sáng',
+              'Rain alerts and the morning forecast',
+            ),
             importance: Importance.high,
             priority: Priority.high,
           ),
-          iOS: DarwinNotificationDetails(),
+          iOS: const DarwinNotificationDetails(),
         ),
         androidScheduleMode: onTime
             ? AndroidScheduleMode.exactAllowWhileIdle

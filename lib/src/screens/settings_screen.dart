@@ -8,6 +8,7 @@ import '../data/user_data.dart';
 import '../state/account.dart';
 import '../state/providers.dart';
 import '../theme.dart';
+import '../utils/language.dart';
 import '../widgets/common.dart';
 import '../widgets/icons.dart';
 import '../widgets/settings_group.dart';
@@ -15,7 +16,7 @@ import 'account_screen.dart';
 import 'home_screen.dart' show locationHelp;
 import 'sign_in_screen.dart';
 
-const appVersion = '2.1';
+const appVersion = '2.2';
 
 class SettingsScreen extends ConsumerWidget {
   const SettingsScreen({super.key});
@@ -35,17 +36,20 @@ class SettingsScreen extends ConsumerWidget {
       if (!ok && context.mounted) {
         showNotice(
           context,
-          'Máy chưa cho app gửi thông báo. Bạn bật lại trong cài đặt của máy.',
+          tr(
+            'Máy chưa cho app gửi thông báo. Bạn bật lại trong cài đặt của máy.',
+            'Notifications are blocked. Turn them on in your device settings.',
+          ),
         );
       }
       return ok;
     }
 
     final forPlace = noticePlace == null
-        ? 'Cần có ít nhất một thành phố'
+        ? tr('Cần có ít nhất một thành phố', 'Add at least one city first')
         : noticePlace.isCurrent
-        ? 'Cho vị trí hiện tại'
-        : 'Cho ${noticePlace.name}';
+        ? tr('Cho vị trí hiện tại', 'For your current location')
+        : '${tr('Cho', 'For')} ${noticePlace.label}';
 
     return Scaffold(
       body: SafeArea(
@@ -56,9 +60,14 @@ class SettingsScreen extends ConsumerWidget {
               padding: EdgeInsets.fromLTRB(inset, 4, inset - 4, 14),
               child: Row(
                 children: [
-                  const Expanded(child: Text('Cài đặt', style: AppText.title)),
+                  Expanded(
+                    child: Text(
+                      tr('Cài đặt', 'Settings'),
+                      style: AppText.title,
+                    ),
+                  ),
                   TextAction(
-                    'Xong',
+                    tr('Xong', 'Done'),
                     bold: true,
                     onPressed: () => Navigator.of(context).pop(),
                   ),
@@ -76,41 +85,55 @@ class SettingsScreen extends ConsumerWidget {
                 children: [
                   const _AccountCard(),
                   const _LocationGroup(),
-                  SettingsGroup('Đơn vị', [
-                    _ChoiceRow(
-                      label: 'Nhiệt độ',
-                      values: TempUnit.values,
-                      selected: settings.temp,
-                      name: (unit) => unit.label,
-                      onSelected: (unit) => save(settings.copyWith(temp: unit)),
-                    ),
-                    _ChoiceRow(
-                      label: 'Gió',
-                      values: WindUnit.values,
-                      selected: settings.wind,
-                      name: (unit) => unit.label,
-                      onSelected: (unit) => save(settings.copyWith(wind: unit)),
-                    ),
-                    _ChoiceRow(
-                      label: 'Áp suất',
-                      values: PressureUnit.values,
-                      selected: settings.pressure,
-                      name: (unit) => unit.label,
-                      onSelected: (unit) =>
-                          save(settings.copyWith(pressure: unit)),
-                    ),
-                    _ChoiceRow(
-                      label: 'Lượng mưa',
-                      values: RainUnit.values,
-                      selected: settings.rain,
-                      name: (unit) => unit.label,
-                      onSelected: (unit) => save(settings.copyWith(rain: unit)),
-                    ),
-                  ]),
+                  SettingsGroup(
+                    tr('Ngôn ngữ và đơn vị', 'Language and units'),
+                    [
+                      _ChoiceRow(
+                        label: tr('Ngôn ngữ', 'Language'),
+                        values: AppLanguage.values,
+                        selected: settings.language,
+                        name: (language) => language.label,
+                        onSelected: (language) =>
+                            save(settings.copyWith(language: language)),
+                      ),
+                      _ChoiceRow(
+                        label: tr('Nhiệt độ', 'Temperature'),
+                        values: TempUnit.values,
+                        selected: settings.temp,
+                        name: (unit) => unit.label,
+                        onSelected: (unit) =>
+                            save(settings.copyWith(temp: unit)),
+                      ),
+                      _ChoiceRow(
+                        label: tr('Gió', 'Wind'),
+                        values: WindUnit.values,
+                        selected: settings.wind,
+                        name: (unit) => unit.label,
+                        onSelected: (unit) =>
+                            save(settings.copyWith(wind: unit)),
+                      ),
+                      _ChoiceRow(
+                        label: tr('Áp suất', 'Pressure'),
+                        values: PressureUnit.values,
+                        selected: settings.pressure,
+                        name: (unit) => unit.label,
+                        onSelected: (unit) =>
+                            save(settings.copyWith(pressure: unit)),
+                      ),
+                      _ChoiceRow(
+                        label: tr('Lượng mưa', 'Precipitation'),
+                        values: RainUnit.values,
+                        selected: settings.rain,
+                        name: (unit) => unit.label,
+                        onSelected: (unit) =>
+                            save(settings.copyWith(rain: unit)),
+                      ),
+                    ],
+                  ),
                   if (ref.watch(notificationServiceProvider).isSupported)
-                    SettingsGroup('Thông báo', [
+                    SettingsGroup(tr('Thông báo', 'Notifications'), [
                       _SwitchRow(
-                        label: 'Báo khi sắp mưa',
+                        label: tr('Báo khi sắp mưa', 'Rain alerts'),
                         note: forPlace,
                         value: settings.rainAlert,
                         onChanged: (on) async {
@@ -119,14 +142,23 @@ class SettingsScreen extends ConsumerWidget {
                         },
                       ),
                       _SwitchRow(
-                        label: 'Dự báo mỗi sáng',
-                        note:
-                            'Lúc ${_time(settings.morningMinutes)}, bấm để '
-                            'đổi giờ',
+                        label: tr('Dự báo mỗi sáng', 'Morning forecast'),
+                        note: tr(
+                          'Lúc ${_time(settings.morningMinutes)}, bấm để '
+                              'đổi giờ',
+                          'At ${_time(settings.morningMinutes)}, tap to '
+                              'change',
+                        ),
                         value: settings.morningForecast,
                         onTap: () async {
                           final picked = await showTimePicker(
                             context: context,
+                            // Cả app viết giờ kiểu 24 giờ.
+                            builder: (context, child) => MediaQuery(
+                              data: MediaQuery.of(context)
+                                  .copyWith(alwaysUse24HourFormat: true),
+                              child: child!,
+                            ),
                             initialTime: TimeOfDay(
                               hour: settings.morningMinutes ~/ 60,
                               minute: settings.morningMinutes % 60,
@@ -147,23 +179,32 @@ class SettingsScreen extends ConsumerWidget {
                       if ((settings.rainAlert || settings.morningForecast) &&
                           ref.watch(onTimeProvider).valueOrNull == false)
                         SettingsRow(
-                          label: 'Cho phép báo đúng giờ',
-                          note: 'Chưa bật thì có thể trễ tới 1 tiếng',
+                          label: tr(
+                            'Cho phép báo đúng giờ',
+                            'Allow on-time alerts',
+                          ),
+                          note: tr(
+                            'Chưa bật thì có thể trễ tới 1 tiếng',
+                            'Without this they can be up to 1 hour late',
+                          ),
                           onTap: ref
                               .read(notificationServiceProvider)
                               .askToBeOnTime,
                         ),
                     ]),
-                  SettingsGroup('Thông tin', [
+                  SettingsGroup(tr('Thông tin', 'About'), [
                     SettingsRow(
-                      label: 'Nguồn dữ liệu',
+                      label: tr('Nguồn dữ liệu', 'Data source'),
                       value: 'OpenWeather',
                       onTap: () => launchUrl(
                         Uri.parse('https://openweathermap.org/'),
                         mode: LaunchMode.externalApplication,
                       ),
                     ),
-                    const SettingsRow(label: 'Phiên bản', value: appVersion),
+                    SettingsRow(
+                      label: tr('Phiên bản', 'Version'),
+                      value: appVersion,
+                    ),
                   ]),
                 ],
               ),
@@ -219,14 +260,17 @@ class _AccountCard extends ConsumerWidget {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Text(
-                        account?.email ?? 'Đăng nhập',
+                        account?.email ?? tr('Đăng nhập', 'Sign in'),
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
                         style: AppText.button,
                       ),
                       Text(
                         account == null
-                            ? 'Lưu thành phố và đơn vị trên mọi máy'
+                            ? tr(
+                                'Lưu thành phố và đơn vị trên mọi máy',
+                                'Sync your cities and units',
+                              )
                             : syncNote(failed: ref.watch(syncFailedProvider)),
                         style: AppText.caption.tertiary,
                       ),
@@ -270,7 +314,7 @@ class _LocationGroupState extends ConsumerState<_LocationGroup> {
         action: kIsWeb || failure.problem == LocationProblem.unavailable
             ? null
             : SnackBarAction(
-                label: 'Mở cài đặt',
+                label: tr('Mở cài đặt', 'Open settings'),
                 onPressed: () => ref
                     .read(locationServiceProvider)
                     .openSettings(failure.problem),
@@ -282,14 +326,17 @@ class _LocationGroupState extends ConsumerState<_LocationGroup> {
   }
 
   @override
-  Widget build(BuildContext context) => SettingsGroup('Vị trí', [
-    _SwitchRow(
-      label: 'Dùng vị trí của tôi',
-      note: _busy ? 'Đang tìm vị trí' : 'Chỉ lấy vị trí gần đúng',
-      value: ref.watch(userProvider.select((user) => user.useLocation)),
-      onChanged: _busy ? null : _change,
-    ),
-  ]);
+  Widget build(BuildContext context) =>
+      SettingsGroup(tr('Vị trí', 'Location'), [
+        _SwitchRow(
+          label: tr('Dùng vị trí của tôi', 'Use my location'),
+          note: _busy
+              ? tr('Đang tìm vị trí', 'Finding your location')
+              : tr('Chỉ lấy vị trí gần đúng', 'Approximate location only'),
+          value: ref.watch(userProvider.select((user) => user.useLocation)),
+          onChanged: _busy ? null : _change,
+        ),
+      ]);
 }
 
 class _ChoiceRow<T> extends StatelessWidget {
