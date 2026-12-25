@@ -1,0 +1,52 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <base href="$FLUTTER_BASE_HREF">
+
+  <meta charset="UTF-8">
+  <meta name="description" content="Dự báo thời tiết theo giờ và theo ngày.">
+  <meta name="theme-color" content="#1A2338">
+
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="Thời tiết">
+  <link rel="apple-touch-icon" href="icons/Icon-192.png">
+  <link rel="icon" type="image/png" href="favicon.png"/>
+  <link rel="manifest" href="manifest.json">
+
+  <title>Thời tiết</title>
+  <style>
+    body { margin: 0; background: #1A2338; }
+  </style>
+</head>
+<body>
+  <script>
+    // Bản build bằng Flutter cũ để lại một service worker luôn trả về tệp cũ.
+    // Gỡ nó, lấy lại tệp mới rồi tải lại trang một lần.
+    async function removeOldVersion() {
+      if (!('serviceWorker' in navigator)) return false;
+      const workers = (await navigator.serviceWorker.getRegistrations()).filter(
+        (r) => (r.active || r.waiting || r.installing)
+          ?.scriptURL.includes('/flutter_service_worker.js'));
+      if (!workers.length) return false;
+      await Promise.all(workers.map((r) => r.unregister()));
+      const clear = async () => {
+        for (const key of await caches.keys()) {
+          if (key.startsWith('flutter-')) await caches.delete(key);
+        }
+      };
+      await clear();
+      await Promise.all(['flutter_bootstrap.js', 'main.dart.js'].map(
+        (file) => fetch(file, { cache: 'reload' })));
+      await clear();
+      return true;
+    }
+    removeOldVersion().catch(() => false).then((removed) => {
+      if (removed) return location.reload();
+      const script = document.createElement('script');
+      script.src = 'flutter_bootstrap.js';
+      document.body.append(script);
+    });
+  </script>
+</body>
+</html>

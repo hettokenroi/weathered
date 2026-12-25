@@ -1,0 +1,18 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Mỗi người chỉ đọc và sửa được dữ liệu của chính mình.
+    match /users/{uid} {
+      function isOwner() {
+        return request.auth != null && request.auth.uid == uid;
+      }
+
+      allow read, delete: if isOwner();
+      allow create, update: if isOwner()
+        && request.resource.data.keys().hasOnly(['places', 'units', 'updatedAt'])
+        && request.resource.data.get('places', {}) is map
+        && request.resource.data.get('units', {}) is map;
+    }
+  }
+}

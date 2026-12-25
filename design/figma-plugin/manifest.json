@@ -1,0 +1,9 @@
+{
+  "name": "Weather App - vẽ thiết kế",
+  "id": "weather-app-design-local",
+  "api": "1.0.0",
+  "main": "code.js",
+  "editorType": ["figma"],
+  "documentAccess": "dynamic-page",
+  "networkAccess": { "allowedDomains": ["none"] }
+}

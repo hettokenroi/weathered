@@ -1,0 +1,11 @@
+{
+  "version": "0.0.1",
+  "configurations": [
+    {
+      "name": "weather-web",
+      "runtimeExecutable": "python",
+      "runtimeArgs": ["tool/xem_web.py"],
+      "port": 8765
+    }
+  ]
+}
