@@ -76,6 +76,10 @@ enum UiArt {
   sunrise(
     'M12 3v6|M16 17a4 4 0 0 0-8 0|m19.07 9.93-1.41 1.41|M2 17h2|M20 17h2|M22 21H2|m4.93 9.93 1.41 1.41|m9 6 3-3 3 3',
   ),
+  sunset(
+    'M12 10V2|m4.93 10.93 1.41 1.41|M2 18h2|M20 18h2|m19.07 10.93-1.41 1.41|M22 22H2|m16 6-4 4-4-4|M16 18a4 4 0 0 0-8 0',
+  ),
+  clock('M22 12a10 10 0 1 1-20 0 10 10 0 0 1 20 0z|M12 6v6l4 2'),
   list('M3 5h.01|M3 12h.01|M3 19h.01|M8 5h13|M8 12h13|M8 19h13'),
   map(
     'M14.106 5.553a2 2 0 0 0 1.788 0l3.659-1.83A1 1 0 0 1 21 4.619v12.764a1 1 0 0 1-.553.894l-4.553 2.277a2 2 0 0 1-1.788 0l-4.212-2.106a2 2 0 0 0-1.788 0l-3.659 1.83A1 1 0 0 1 3 19.381V6.618a1 1 0 0 1 .553-.894l4.553-2.277a2 2 0 0 1 1.788 0z|M15 5.764v15|M9 3.236v15',
@@ -121,7 +125,16 @@ enum UiArt {
   cloudOff(
     'm2 2 20 20|M5.782 5.782A7 7 0 0 0 9 19h8.5a4.5 4.5 0 0 0 1.307-.193|M21.532 16.5A4.5 4.5 0 0 0 17.5 10h-1.79A7.008 7.008 0 0 0 10 5.07',
   ),
-  check('M20 6 9 17l-5-5');
+  check('M20 6 9 17l-5-5'),
+  down('m6 9 6 6 6-6'),
+  // Tam giác được tô kín, xem [UiIcon].
+  play('M8 5.5v13l10.5-6.5z'),
+  pause('M8.5 5.5v13|M15.5 5.5v13'),
+  chart('M3 3v16a2 2 0 0 0 2 2h16|m7 15 4-5 4 3 5-7'),
+  arrowUp('M12 20V4|m5 11 7-7 7 7'),
+  external(
+    'M15 3h6v6|M10 14 21 3|M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6',
+  );
 
   const UiArt(this.paths);
   final String paths;
@@ -141,11 +154,16 @@ class UiIcon extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final width = art == UiArt.more || art == UiArt.list ? 2.4 : 2;
+    final width = switch (art) {
+      UiArt.more || UiArt.list => 2.4,
+      UiArt.pause => 4,
+      _ => 2,
+    };
+    final fill = art == UiArt.play ? 'fill="#FFFFFF" ' : '';
     final paths = art.paths.split('|').map((d) => '<path d="$d"/>').join();
     return SvgPicture.string(
       '<svg viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">'
-      '<g stroke="#FFFFFF" stroke-width="$width" stroke-linecap="round" '
+      '<g ${fill}stroke="#FFFFFF" stroke-width="$width" stroke-linecap="round" '
       'stroke-linejoin="round">$paths</g></svg>',
       width: size,
       height: size,

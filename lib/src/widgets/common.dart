@@ -20,37 +20,6 @@ class CardDivider extends StatelessWidget {
   );
 }
 
-/// Thẻ mờ nằm trên nền trời.
-class GlassCard extends StatelessWidget {
-  const GlassCard({
-    super.key,
-    required this.child,
-    this.padding = const EdgeInsets.all(16),
-    this.onTap,
-    this.semanticLabel,
-  });
-
-  final Widget child;
-  final EdgeInsets padding;
-  final VoidCallback? onTap;
-  final String? semanticLabel;
-
-  @override
-  Widget build(BuildContext context) => Semantics(
-    button: onTap != null,
-    label: semanticLabel,
-    child: Material(
-      color: AppColors.cardFill,
-      borderRadius: BorderRadius.circular(20),
-      clipBehavior: Clip.antiAlias,
-      child: InkWell(
-        onTap: onTap,
-        child: Padding(padding: padding, child: child),
-      ),
-    ),
-  );
-}
-
 class CardLabel extends StatelessWidget {
   const CardLabel(this.art, this.text, {super.key});
   final UiArt art;

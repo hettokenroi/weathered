@@ -6,6 +6,7 @@ import '../state/providers.dart';
 import '../theme.dart';
 import '../utils/language.dart';
 import '../widgets/common.dart';
+import '../widgets/zoom_route.dart';
 import 'home_screen.dart';
 
 /// Xem thử thời tiết một nơi trước khi thêm vào danh sách.
@@ -21,6 +22,8 @@ class PreviewScreen extends ConsumerWidget {
     void open(int index) {
       ref.read(selectedPageProvider.notifier).state =
           index + (user.useLocation ? 1 : 0);
+      // Màn này trượt xuống là lộ ra trang chính, danh sách không cần phóng.
+      ref.read(homeZoomProvider).skip = true;
       Navigator.of(context).popUntil((route) => route.isFirst);
     }
 

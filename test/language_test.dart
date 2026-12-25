@@ -48,14 +48,14 @@ Set<String> _allText(WidgetTester tester) {
   return found;
 }
 
+final list = find.byWidgetPredicate(
+  (w) => w is Scrollable && w.axisDirection == AxisDirection.down,
+);
+
 void main() {
   setUpAll(loadFonts);
   setUp(() => clock = () => fixedNow);
   tearDown(() => language = AppLanguage.vi);
-
-  final list = find.byWidgetPredicate(
-    (w) => w is Scrollable && w.axisDirection == AxisDirection.down,
-  );
 
   for (final (name, size, scale) in const [
     ('máy thường', Size(393, 852), 1.0),
@@ -64,39 +64,7 @@ void main() {
     testWidgets('tiếng Anh: không màn nào sót tiếng Việt ($name)', (
       tester,
     ) async {
-      final seen = <String>{};
-      void check(String screen) {
-        final all = _allText(tester);
-        seen.addAll(all);
-        expect(
-          all.where((text) => text != 'Tiếng Việt').where(_vietnamese.hasMatch),
-          isEmpty,
-          reason: screen,
-        );
-      }
-
-      Future<void> tap(Finder finder) async {
-        if (finder.evaluate().isEmpty) {
-          await tester.scrollUntilVisible(finder, 200, scrollable: list.last);
-        }
-        await Scrollable.ensureVisible(tester.element(finder), alignment: 0.5);
-        await tester.pumpAndSettle();
-        await tester.tap(finder);
-        await tester.pumpAndSettle();
-      }
-
-      Future<void> sweep(String screen) async {
-        check(screen);
-        for (var i = 0; i < 12; i++) {
-          await tester.drag(list.last, const Offset(0, -300));
-          await tester.pump();
-          check(screen);
-        }
-        await tester.pumpAndSettle();
-        await tester.drag(list.last, const Offset(0, 9000));
-        await tester.pumpAndSettle();
-      }
-
+      final Sweeper(:check, :tap, :sweep, :seen) = Sweeper(tester);
       final firebase = FakeBackend();
       final api = FakeOpenWeather();
       await openApp(
@@ -182,6 +150,57 @@ void main() {
       await tap(find.text('Delete'));
       check('thiếu mật khẩu');
       expect(seen.length, greaterThan(150));
+      await tester.pumpWidget(const SizedBox());
+    });
+
+    testWidgets('tiếng Anh: các bảng số liệu ($name)', (tester) async {
+      final Sweeper(:check, :tap, :sweep, seen: _) = Sweeper(tester);
+      await openApp(
+        tester,
+        await testApp(user: englishUser, api: FakeOpenWeather(more: true)),
+        size: size,
+        textScale: scale,
+      );
+      await sweep('màn chính đủ số liệu');
+      for (final tile in const [
+        'Feels like',
+        'Wind',
+        'UV index',
+        'Precipitation',
+        'Visibility',
+        'Humidity',
+        'Pressure',
+      ]) {
+        await tap(find.text(tile));
+        await sweep(tile);
+        await tap(find.text('30'));
+        await sweep('$tile ngày xa');
+        await tap(find.byTooltip('Choose what to show'));
+        check('$tile, chọn loại');
+        await tester.tapAt(const Offset(5, 5));
+        await tester.pumpAndSettle();
+        await tap(find.byTooltip('Close'));
+      }
+      // Đang ở cuối trang, thẻ này nằm phía trên.
+      await tester.drag(list.last, const Offset(0, 9000));
+      await tester.pumpAndSettle();
+      await tap(find.text('Averages'));
+      check('so với mọi năm');
+      await tap(find.text('Precipitation').last);
+      // Bảng này ngắn, kéo xuống ở đầu trang là đóng luôn.
+      await sweep('mưa so với mọi năm', back: false);
+      await tap(find.byTooltip('Close'));
+      await tap(find.text('Next full moon'));
+      await sweep('mặt trăng');
+      await tap(find.byTooltip('Close'));
+      await tap(find.byTooltip('Map'));
+      await tester.pump(const Duration(seconds: 1));
+      await tester.pumpAndSettle();
+      check('bản đồ có giờ');
+      await tester.tap(find.byTooltip('Play the forecast'));
+      await tester.pump();
+      await tester.pump(const Duration(seconds: 1));
+      check('bản đồ đang phát');
       await tester.pumpWidget(const SizedBox());
     });
   }
@@ -377,4 +396,47 @@ void main() {
     expect(notice.title, 'Rain soon in Ho Chi Minh City');
     expect(notice.body, 'Light rain from around 23:00, 70% chance.');
   });
+}
+
+/// Mở, cuộn từng màn và soi mọi chữ đang hiện.
+class Sweeper {
+  Sweeper(this.tester);
+  final WidgetTester tester;
+  final seen = <String>{};
+
+  void check(String screen) {
+    final all = _allText(tester);
+    seen.addAll(all);
+    expect(
+      all.where((text) => text != 'Tiếng Việt').where(_vietnamese.hasMatch),
+      isEmpty,
+      reason: screen,
+    );
+  }
+
+  Future<void> tap(Finder finder) async {
+    if (finder.evaluate().isEmpty) {
+      await tester.scrollUntilVisible(finder, 200, scrollable: list.last);
+    }
+    // Có chữ xuất hiện nhiều lần trên màn hình, lấy chỗ đầu tiên.
+    expect(finder, findsWidgets);
+    final target = finder.first;
+    await Scrollable.ensureVisible(tester.element(target), alignment: 0.5);
+    await tester.pumpAndSettle();
+    await tester.tap(target);
+    await tester.pumpAndSettle();
+  }
+
+  Future<void> sweep(String screen, {bool back = true}) async {
+    check(screen);
+    for (var i = 0; i < 12; i++) {
+      await tester.drag(list.last, const Offset(0, -300));
+      await tester.pump();
+      check(screen);
+    }
+    await tester.pumpAndSettle();
+    if (!back) return;
+    await tester.drag(list.last, const Offset(0, 9000));
+    await tester.pumpAndSettle();
+  }
 }

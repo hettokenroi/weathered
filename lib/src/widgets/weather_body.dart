@@ -2,21 +2,26 @@ import 'dart:math' as math;
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:url_launcher/url_launcher.dart';
 
 import '../data/user_data.dart';
 import '../data/weather_api.dart';
 import '../data/weather_models.dart';
-import '../screens/day_detail_screen.dart';
 import '../screens/map_screen.dart';
+import '../screens/metric_sheet.dart';
 import '../state/providers.dart';
 import '../theme.dart';
 import '../utils/language.dart';
+import '../utils/metrics.dart';
 import '../utils/weather_text.dart';
 import 'common.dart';
 import 'icons.dart';
+import 'motion.dart';
 import 'sky.dart';
+import 'sticky_card.dart';
 import 'weather_cards.dart';
 import 'weather_map.dart';
+import 'zoom_route.dart';
 
 const _bannerHeight = 60.0;
 
@@ -45,7 +50,19 @@ class WeatherBody extends ConsumerStatefulWidget {
 class _WeatherBodyState extends ConsumerState<WeatherBody> {
   final _scroll = ScrollController();
   final _refresh = GlobalKey<RefreshIndicatorState>();
+  final _mapKey = GlobalKey();
   bool _pulled = false;
+
+  /// Bầu trời chung của trang chính, hoặc của riêng trang này.
+  late final _sky = SharedSky.of(context)?.scroll ?? SkyScroll();
+
+  @override
+  void initState() {
+    super.initState();
+    _scroll.addListener(
+      () => _sky.set(widget.place, (_scroll.offset / 130).clamp(0, 1)),
+    );
+  }
 
   /// RefreshIndicator đòi kéo gần nửa màn hình mới tải lại. Ở đây kéo quá đầu
   /// trang khoảng 70 là đủ, giống trên iPhone.
@@ -64,20 +81,18 @@ class _WeatherBodyState extends ConsumerState<WeatherBody> {
 
   @override
   void dispose() {
+    _sky.forget(widget.place);
     _scroll.dispose();
     super.dispose();
   }
 
-  void _openDetail({DayForecast? day, bool uv = false}) =>
-      Navigator.of(context).push(
-        MaterialPageRoute<void>(
-          fullscreenDialog: true,
-          builder: (_) => DayDetailScreen(
-            report: widget.view.report,
-            initialDay: day,
-            showUv: uv,
-          ),
-        ),
+  void _openDetail(Metric metric, {DayForecast? day, bool feelsLike = false}) =>
+      MetricSheet.open(
+        context,
+        widget.view.report,
+        metric: metric,
+        day: day,
+        feelsLike: feelsLike,
       );
 
   @override
@@ -95,7 +110,11 @@ class _WeatherBodyState extends ConsumerState<WeatherBody> {
     return Stack(
       fit: StackFit.expand,
       children: [
-        SkyBackground.of(report),
+        PageSky(
+          SkyScene.of(report, widget.place),
+          scroll: _sky,
+          place: widget.place,
+        ),
         ClipRect(
           clipper: _BelowHeader(_scroll, top + collapsed, top + expanded),
           child: RefreshIndicator(
@@ -109,59 +128,72 @@ class _WeatherBodyState extends ConsumerState<WeatherBody> {
             backgroundColor: AppColors.textPrimary,
             child: NotificationListener<ScrollNotification>(
               onNotification: _onScroll,
-              child: ListView(
-                controller: _scroll,
-                physics: const AlwaysScrollableScrollPhysics(
-                  parent: BouncingScrollPhysics(),
-                ),
-                padding: EdgeInsets.fromLTRB(
-                  inset,
-                  top + expanded,
-                  inset,
-                  widget.bottomInset + 28,
-                ),
-                children: [
-                  HourlyCard(report: report, units: units, onTap: _openDetail),
-                  const SizedBox(height: 10),
-                  DailyCard(
-                    report: report,
-                    units: units,
-                    onDayTap: (day) => _openDetail(day: day),
+              child: PinLine(
+                y: top + collapsed,
+                child: ListView(
+                  controller: _scroll,
+                  physics: const AlwaysScrollableScrollPhysics(
+                    parent: BouncingScrollPhysics(),
                   ),
-                  if (report.air case final air?) ...[
+                  padding: EdgeInsets.fromLTRB(
+                    inset,
+                    top + expanded,
+                    inset,
+                    widget.bottomInset + 28,
+                  ),
+                  children: [
+                    HourlyCard(
+                      report: report,
+                      units: units,
+                      onTap: () => _openDetail(Metric.temperature),
+                    ),
                     const SizedBox(height: 10),
-                    AirCard(air),
-                  ],
-                  const SizedBox(height: 10),
-                  RainMapCard(
-                    place: widget.place,
-                    temperature: units.temp(report.temp),
-                    onTap: () => Navigator.of(context).push(
-                      MaterialPageRoute<void>(
-                        builder: (_) => MapScreen(center: widget.place),
+                    DailyCard(
+                      report: report,
+                      units: units,
+                      onDayTap: (day) =>
+                          _openDetail(Metric.temperature, day: day),
+                    ),
+                    if (report.air case final air?) ...[
+                      const SizedBox(height: 10),
+                      AirCard(air),
+                    ],
+                    const SizedBox(height: 10),
+                    RainMapCard(
+                      place: widget.place,
+                      temperature: units.temp(report.temp),
+                      mapKey: _mapKey,
+                      onTap: () => Navigator.of(context).push(
+                        GrowRoute<void>(
+                          from: rectOf(_mapKey.currentContext),
+                          builder: (_) => MapScreen(center: widget.place),
+                        ),
                       ),
                     ),
-                  ),
-                  const SizedBox(height: 10),
-                  DetailTiles(
-                    report: report,
-                    units: units,
-                    onUvTap: () => _openDetail(uv: true),
-                  ),
-                  const SizedBox(height: 26),
-                  Text(
-                    '${tr('Thời tiết cho', 'Weather for')} ${widget.place.label}',
-                    textAlign: TextAlign.center,
-                    style: AppText.smallBold,
-                  ),
-                  const SizedBox(height: 2),
-                  Text(
-                    '${tr('Dữ liệu từ OpenWeather, cập nhật lúc', 'Data from OpenWeather, updated at')} '
-                    '${fetchedText(report.fetchedAt)}',
-                    textAlign: TextAlign.center,
-                    style: AppText.caption.secondary,
-                  ),
-                ],
+                    for (final row in detailTiles(
+                      place: widget.place,
+                      report: report,
+                      units: units,
+                      onMetric: _openDetail,
+                    )) ...[const SizedBox(height: 10), row],
+                    const SizedBox(height: 10),
+                    _OpenInMaps(widget.place),
+                    const SizedBox(height: 24),
+                    Text(
+                      '${tr('Thời tiết cho', 'Weather for')} ${widget.place.label}',
+                      textAlign: TextAlign.center,
+                      style: AppText.smallBold,
+                    ),
+                    const SizedBox(height: 2),
+                    Text(
+                      '${report.hasMore ? tr('Dữ liệu từ OpenWeather và Open-Meteo', 'Data from OpenWeather and Open-Meteo') : tr('Dữ liệu từ OpenWeather', 'Data from OpenWeather')}, '
+                      '${tr('cập nhật lúc', 'updated at')} '
+                      '${fetchedText(report.fetchedAt)}',
+                      textAlign: TextAlign.center,
+                      style: AppText.caption.secondary,
+                    ),
+                  ],
+                ),
               ),
             ),
           ),
@@ -336,6 +368,50 @@ class _Header extends StatelessWidget {
         ],
       );
     },
+  );
+}
+
+/// Mở nơi đang xem trong Google Maps.
+class _OpenInMaps extends StatelessWidget {
+  const _OpenInMaps(this.place);
+  final Place place;
+
+  @override
+  Widget build(BuildContext context) => Semantics(
+    button: true,
+    child: Pressable(
+      onTap: () => launchUrl(
+        Uri.https('www.google.com', '/maps/search/', {
+          'api': '1',
+          'query':
+              '${place.lat.toStringAsFixed(3)},${place.lon.toStringAsFixed(3)}',
+        }),
+        mode: LaunchMode.externalApplication,
+      ),
+      child: Container(
+        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+        decoration: BoxDecoration(
+          color: AppColors.cardFill,
+          borderRadius: BorderRadius.circular(20),
+        ),
+        child: Row(
+          spacing: 12,
+          children: [
+            Expanded(
+              child: Text(
+                tr('Mở trong Google Maps', 'Open in Google Maps'),
+                style: AppText.body,
+              ),
+            ),
+            const UiIcon(
+              UiArt.external,
+              size: 18,
+              color: AppColors.textSecondary,
+            ),
+          ],
+        ),
+      ),
+    ),
   );
 }
 

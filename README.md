@@ -1,15 +1,18 @@
 # WEATHERED
 
-App xem thời tiết viết bằng Flutter và Riverpod, dữ liệu từ OpenWeather. Bản 2.0 làm lại toàn bộ giao diện theo kiểu app Thời tiết của iPhone.
+App xem thời tiết viết bằng Flutter và Riverpod, dữ liệu từ OpenWeather và Open-Meteo. Bản 2.0 làm lại toàn bộ giao diện theo kiểu app Thời tiết của iPhone.
 
 ![Các màn của app](design/weather-app-thiet-ke.png)
 
 ## App làm được gì
 
-- Thời tiết hiện tại, theo giờ và 8 ngày tới cho vị trí của máy và các thành phố đã lưu.
+- Thời tiết hiện tại, theo giờ và 10 ngày tới cho vị trí của máy và các thành phố đã lưu.
 - Chất lượng không khí, UV, gió, mặt trời, mặt trăng, độ ẩm, tầm nhìn, áp suất.
-- Biểu đồ nhiệt độ và UV của từng ngày, chạm vào để xem từng giờ.
-- Bản đồ mưa, nhiệt độ, gió và mây.
+- Bấm vào ô nào cũng mở ra biểu đồ của từng ngày: nhiệt độ, UV, gió, mưa, độ ẩm, tầm nhìn, áp suất. Chạm vào biểu đồ để xem từng giờ.
+- So nhiệt độ và lượng mưa với 10 năm trước.
+- Mặt trăng: phần sáng, giờ mọc và lặn, ngày âm lịch, lịch trăng cả tháng. Kéo thước để xem ngày khác.
+- Bản đồ mưa, nhiệt độ, gió và mây, phát được 24 giờ tới.
+- Bầu trời có mây trôi, sao, trăng, mưa, tuyết. Các màn phóng ra thu vào liền nhau. Máy bật giảm chuyển động thì app đứng yên.
 - Tìm thành phố bằng tiếng Việt, gõ có dấu hay không dấu đều được.
 - Báo khi sắp mưa và dự báo mỗi sáng. Phần này chỉ có trên điện thoại.
 - Đổi tiếng Việt hoặc tiếng Anh ngay trong app, ở màn đầu hoặc trong Cài đặt. Mặc định là tiếng Việt.
@@ -19,7 +22,7 @@ App xem thời tiết viết bằng Flutter và Riverpod, dữ liệu từ OpenW
 ## Chạy app
 
 1. Cài Flutter 3.50 trở lên rồi chạy `flutter pub get`.
-2. Tạo khoá API ở [OpenWeather](https://openweathermap.org/api) và bật gói One Call API 3.0.
+2. Tạo khoá API ở [OpenWeather](https://openweathermap.org/api) và bật gói One Call API 3.0. Open-Meteo không cần khoá.
 3. Tạo tệp `lib/src/api/api_key.dart` với nội dung `const String apiKey = 'khoá của bạn';`. Tệp này đã nằm trong `.gitignore`, đừng đưa lên GitHub.
 4. Chạy `flutter run`.
 
@@ -40,6 +43,13 @@ Thử mà không đụng dữ liệu thật:
 1. Chạy `firebase emulators:start --project demo-weathered`.
 2. Chạy `flutter run --dart-define=FIREBASE_EMULATOR=true`.
 
+## Hai nguồn dữ liệu
+
+- OpenWeather cho các con số chính: lúc này, 48 giờ tới và 8 ngày tới.
+- [Open-Meteo](https://open-meteo.com/) bù phần còn thiếu: giờ đã qua trong ngày, ngày thứ 9 và 10, từng giờ của các ngày xa, số liệu 10 năm và bản đồ theo giờ. Không tải được nguồn này thì app vẫn chạy, chỉ bớt các phần đó.
+- Open-Meteo miễn phí cho việc không kinh doanh, mỗi máy tối đa 10.000 lượt một ngày. Mỗi lần tải bản đồ tính 165 lượt.
+- Toạ độ gửi cho Open-Meteo được làm tròn còn khoảng 1 km.
+
 ## Hai thứ tiếng
 
 - Chữ trên màn hình viết bằng `tr('tiếng Việt', 'English')` trong `lib/src/utils/language.dart`. Thêm chữ mới thì viết luôn cả hai.
@@ -55,6 +65,7 @@ Thử mà không đụng dữ liệu thật:
 | `lib/src/screens` | Các màn hình |
 | `lib/src/widgets` | Thẻ, biểu đồ, bầu trời, bản đồ |
 | `assets/data` | Danh sách thành phố và hình đất liền, có sẵn trong app |
+| `assets/sky` | Hình mây và mặt trăng, vẽ bằng `tool/tao_anh_troi.py` |
 | `design` | Hình thiết kế và plugin dựng bản Figma |
 
 ## Maintainers :
@@ -66,6 +77,6 @@ Thử mà không đụng dữ liệu thật:
 2. [Akash5336](https://github.com/Akash5336)
 
 ## Credits :
-- Dữ liệu thời tiết: [OpenWeather](https://openweathermap.org/)
+- Dữ liệu thời tiết: [OpenWeather](https://openweathermap.org/) và [Open-Meteo](https://open-meteo.com/) (CC BY 4.0)
 - Hình bản đồ: [Natural Earth](https://www.naturalearthdata.com/)
 - Font: [Inter](https://rsms.me/inter/), giấy phép SIL Open Font License

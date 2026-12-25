@@ -5,7 +5,9 @@ import 'package:material_ui/material_ui.dart';
 import '../data/weather_models.dart';
 import '../theme.dart';
 import '../utils/language.dart';
+import '../utils/metrics.dart';
 import '../utils/weather_text.dart';
+import 'motion.dart';
 
 Paint _stroke(Color color, double width) => Paint()
   ..color = color
@@ -25,7 +27,10 @@ class LevelBar extends StatelessWidget {
   Widget build(BuildContext context) => SizedBox(
     height: 10,
     width: double.infinity,
-    child: CustomPaint(painter: _LevelPainter(value.clamp(0, 1))),
+    child: Reveal(
+      builder: (context, t) =>
+          CustomPaint(painter: _LevelPainter(value.clamp(0, 1) * t)),
+    ),
   );
 }
 
@@ -69,6 +74,7 @@ class TemperatureRange extends StatelessWidget {
     required this.weekMin,
     required this.weekMax,
     this.now,
+    this.delay = 0,
   });
 
   final double min;
@@ -76,20 +82,27 @@ class TemperatureRange extends StatelessWidget {
   final double weekMin;
   final double weekMax;
   final double? now;
+  final double delay;
 
   @override
   Widget build(BuildContext context) => SizedBox(
     height: 8,
-    child: CustomPaint(
-      painter: _RangePainter(this),
-      size: const Size(double.infinity, 8),
+    child: Reveal(
+      delay: delay,
+      builder: (context, t) => CustomPaint(
+        painter: _RangePainter(this, t),
+        size: const Size(double.infinity, 8),
+      ),
     ),
   );
 }
 
 class _RangePainter extends CustomPainter {
-  const _RangePainter(this.data);
+  const _RangePainter(this.data, this.t);
   final TemperatureRange data;
+
+  /// Thanh mọc dần từ giữa ra hai đầu, từ 0 đến 1.
+  final double t;
 
   @override
   void paint(Canvas canvas, Size size) {
@@ -104,8 +117,11 @@ class _RangePainter extends CustomPainter {
       const Radius.circular(3),
     );
     canvas.drawRRect(bar(0, size.width), Paint()..color = AppColors.track);
+    if (t == 0) return;
     final from = math.min(x(data.min), size.width - 6);
-    final range = bar(from, math.max(x(data.max), from + 6));
+    final to = math.max(x(data.max), from + 6);
+    final middle = (from + to) / 2, half = math.max((to - from) / 2 * t, 3);
+    final range = bar(middle - half, middle + half);
     canvas.drawRRect(
       range,
       Paint()
@@ -114,16 +130,17 @@ class _RangePainter extends CustomPainter {
             AppColors.temperature(data.min),
             AppColors.temperature(data.max),
           ],
-        ).createShader(range.outerRect),
+        ).createShader(Rect.fromLTRB(from, 0, to, size.height)),
     );
     if (data.now case final now?) {
       final at = x(now).clamp(4.0, size.width - 4);
-      _dot(canvas, Offset(at, size.height / 2), 4, 1.5);
+      _dot(canvas, Offset(at, size.height / 2), 4 * t, 1.5 * t);
     }
   }
 
   @override
   bool shouldRepaint(_RangePainter old) =>
+      old.t != t ||
       old.data.min != data.min ||
       old.data.max != data.max ||
       old.data.now != data.now ||
@@ -148,8 +165,11 @@ class SunArc extends StatelessWidget {
   Widget build(BuildContext context) => SizedBox(
     height: 52,
     width: double.infinity,
-    child: CustomPaint(
-      painter: _SunPainter(_hour(sunrise), _hour(sunset), _hour(now)),
+    child: Reveal(
+      milliseconds: 1300,
+      builder: (context, t) => CustomPaint(
+        painter: _SunPainter(_hour(sunrise), _hour(sunset), _hour(now) * t),
+      ),
     ),
   );
 
@@ -219,31 +239,35 @@ class Compass extends StatelessWidget {
         child: FittedBox(child: Text(text, style: AppText.caption.secondary)),
       ),
     );
-    return SizedBox.square(
-      dimension: 120,
-      child: CustomPaint(
-        painter: _CompassPainter(degrees),
-        child: Stack(
-          children: [
-            letter(const Alignment(0, -1.02), tr('B', 'N')),
-            letter(const Alignment(1.02, 0), tr('Đ', 'E')),
-            letter(const Alignment(0, 1.02), tr('N', 'S')),
-            letter(const Alignment(-1.02, 0), tr('T', 'W')),
-            Center(
-              child: SizedBox(
-                width: 46,
-                child: FittedBox(
-                  fit: BoxFit.scaleDown,
-                  child: Column(
-                    children: [
-                      Text('$value', style: AppText.subtitle),
-                      Text(unit, style: AppText.caption),
-                    ],
-                  ),
-                ),
+    final child = Stack(
+      children: [
+        letter(const Alignment(0, -1.02), tr('B', 'N')),
+        letter(const Alignment(1.02, 0), tr('Đ', 'E')),
+        letter(const Alignment(0, 1.02), tr('N', 'S')),
+        letter(const Alignment(-1.02, 0), tr('T', 'W')),
+        Center(
+          child: SizedBox(
+            width: 46,
+            child: FittedBox(
+              fit: BoxFit.scaleDown,
+              child: Column(
+                children: [
+                  Text('$value', style: AppText.subtitle),
+                  Text(unit, style: AppText.caption),
+                ],
               ),
             ),
-          ],
+          ),
+        ),
+      ],
+    );
+    return SizedBox.square(
+      dimension: 120,
+      child: Reveal(
+        milliseconds: 1400,
+        builder: (context, t) => CustomPaint(
+          painter: _CompassPainter(degrees - 110 * (1 - t)),
+          child: child,
         ),
       ),
     );
@@ -297,37 +321,69 @@ class PressureDial extends StatelessWidget {
     required this.hpa,
     required this.value,
     required this.unit,
+    this.trend,
   });
 
   final double hpa;
   final String value;
   final String unit;
 
+  /// Xem [pressureTrend], null khi chưa đủ số liệu.
+  final int? trend;
+
   @override
-  Widget build(BuildContext context) => SizedBox(
-    width: 118,
-    height: 104,
-    child: CustomPaint(
-      painter: _PressurePainter(hpa),
-      child: Padding(
-        padding: const EdgeInsets.only(top: 6),
-        child: Center(
-          child: SizedBox(
-            width: 62,
-            child: FittedBox(
-              fit: BoxFit.scaleDown,
-              child: Column(
-                children: [
-                  Text(value, style: AppText.subtitle),
-                  Text(unit, style: AppText.caption.secondary),
-                ],
+  Widget build(BuildContext context) {
+    final child = Stack(
+      children: [
+        Align(
+          alignment: const Alignment(-0.52, 1),
+          child: Text(tr('Thấp', 'Low'), style: AppText.caption.tertiary),
+        ),
+        Align(
+          alignment: const Alignment(0.52, 1),
+          child: Text(tr('Cao', 'High'), style: AppText.caption.tertiary),
+        ),
+        Padding(
+          padding: const EdgeInsets.only(top: 6),
+          child: Center(
+            child: SizedBox(
+              width: 62,
+              child: FittedBox(
+                fit: BoxFit.scaleDown,
+                child: Column(
+                  children: [
+                    if (trend case final trend?)
+                      Text(
+                        switch (trend) {
+                          > 0 => '↑',
+                          < 0 => '↓',
+                          _ => '=',
+                        },
+                        semanticsLabel: pressureTrendText(trend),
+                        style: AppText.button,
+                      ),
+                    Text(value, style: AppText.subtitle),
+                    Text(unit, style: AppText.caption.secondary),
+                  ],
+                ),
               ),
             ),
           ),
         ),
+      ],
+    );
+    return SizedBox(
+      width: 118,
+      height: 104,
+      child: Reveal(
+        milliseconds: 1200,
+        builder: (context, t) => CustomPaint(
+          painter: _PressurePainter(970 + (hpa - 970) * t),
+          child: child,
+        ),
       ),
-    ),
-  );
+    );
+  }
 }
 
 class _PressurePainter extends CustomPainter {
@@ -360,68 +416,20 @@ class _PressurePainter extends CustomPainter {
   bool shouldRepaint(_PressurePainter old) => old.hpa != hpa;
 }
 
-/// Mặt trăng vẽ đúng phần sáng theo pha.
-class MoonDisc extends StatelessWidget {
-  const MoonDisc(this.phase, {super.key, this.size = 72});
-  final double phase;
-  final double size;
-
-  @override
-  Widget build(BuildContext context) => Semantics(
-    label: moonName(phase),
-    child: CustomPaint(size: Size.square(size), painter: _MoonPainter(phase)),
-  );
-}
-
-class _MoonPainter extends CustomPainter {
-  const _MoonPainter(this.phase);
-  final double phase;
-
-  @override
-  void paint(Canvas canvas, Size size) {
-    canvas.scale(size.width / 72);
-    const center = Offset(36, 36);
-    const radius = 34.0;
-    canvas.drawCircle(center, radius, Paint()..color = const Color(0xFFE4E7F4));
-    for (final (x, y, r) in const [
-      (26.0, 27.0, 7.0),
-      (42.0, 45.0, 9.0),
-      (45.0, 22.0, 4.0),
-      (24.0, 49.0, 4.5),
-    ]) {
-      canvas.drawCircle(
-        Offset(x, y),
-        r,
-        Paint()..color = const Color(0xFFC8CEE3),
-      );
-    }
-    // Nửa đầu tháng tối bên trái, nửa cuối tháng tối bên phải.
-    final waxing = phase <= 0.5;
-    final edge = math.cos(phase * 2 * math.pi) * radius * (waxing ? 1 : -1);
-    final shade = Path()..moveTo(36, 2);
-    for (var i = 1; i <= 40; i++) {
-      final angle = i / 40 * math.pi;
-      final side = math.sin(angle) * radius * (waxing ? -1 : 1);
-      shade.lineTo(36 + side, 36 - math.cos(angle) * radius);
-    }
-    for (var i = 39; i >= 0; i--) {
-      final angle = i / 40 * math.pi;
-      shade.lineTo(36 + math.sin(angle) * edge, 36 - math.cos(angle) * radius);
-    }
-    canvas.drawPath(shade..close(), Paint()..color = const Color(0xD61A2236));
-  }
-
-  @override
-  bool shouldRepaint(_MoonPainter old) => old.phase != phase;
-}
-
 /// Các nhãn dùng chung cho thẻ mặt trời.
-({String title, String value, String note}) sunTexts(WeatherReport report) {
+({String title, String value, String note, bool isSunrise}) sunTexts(
+  WeatherReport report,
+) {
   final days = report.upcomingDays;
   final today = days.first;
   final sunrise = today.sunrise, sunset = today.sunset;
   if (sunrise == null || sunset == null) {
-    return (title: tr('Mặt trời', 'Sun'), value: '--', note: '');
+    return (
+      title: tr('Mặt trời', 'Sun'),
+      value: '--',
+      note: '',
+      isSunrise: true,
+    );
   }
   final now = report.now;
   if (now.isAfter(sunrise) && now.isBefore(sunset)) {
@@ -429,6 +437,7 @@ class _MoonPainter extends CustomPainter {
       title: tr('Mặt trời lặn', 'Sunset'),
       value: clockText(sunset),
       note: '${tr('Mọc lúc', 'Sunrise at')} ${clockText(sunrise)}',
+      isSunrise: false,
     );
   }
   final next = now.isBefore(sunrise) || days.length < 2
@@ -438,5 +447,6 @@ class _MoonPainter extends CustomPainter {
     title: tr('Mặt trời mọc', 'Sunrise'),
     value: clockText(next),
     note: '${tr('Lặn lúc', 'Sunset at')} ${clockText(sunset)}',
+    isSunrise: true,
   );
 }

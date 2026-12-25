@@ -1,4 +1,7 @@
+import 'dart:math' as math;
+
 import '../utils/language.dart';
+import '../utils/moon.dart';
 
 /// Đồng hồ của app. Test thay hàm này để có giờ cố định.
 DateTime Function() clock = DateTime.now;
@@ -24,6 +27,31 @@ class Condition {
       isNight: (first['icon'] as String).endsWith('n'),
     );
   }
+
+  /// Mã của Tổ chức Khí tượng Thế giới, Open-Meteo dùng loại này.
+  factory Condition.fromWmo(int code, {bool isNight = false}) =>
+      Condition(switch (code) {
+        0 => 800,
+        1 => 801,
+        2 => 802,
+        3 => 804,
+        45 || 48 => 741,
+        51 || 53 || 55 => 300,
+        56 || 57 || 66 || 67 => 511,
+        61 => 500,
+        63 => 501,
+        65 => 502,
+        71 || 77 => 600,
+        73 => 601,
+        75 => 602,
+        80 => 520,
+        81 => 521,
+        82 => 522,
+        85 => 620,
+        86 => 622,
+        >= 95 => 201,
+        _ => 804,
+      }, isNight: isNight);
 
   final int id;
   final bool isNight;
@@ -70,13 +98,80 @@ class Condition {
 }
 
 class HourForecast {
-  HourForecast.fromJson(Map<String, dynamic> json, int offset)
-    : time = localTime(json['dt'] as int, offset),
-      temp = _num(json['temp']),
-      feelsLike = _num(json['feels_like']),
-      uvi = _num(json['uvi']),
-      rainChance = _num(json['pop']),
-      condition = Condition.fromJson(json['weather']);
+  const HourForecast({
+    required this.time,
+    required this.temp,
+    required this.feelsLike,
+    required this.uvi,
+    required this.rainChance,
+    required this.rainMm,
+    required this.humidity,
+    required this.dewPoint,
+    required this.pressure,
+    required this.visibility,
+    required this.windSpeed,
+    required this.windGust,
+    required this.windDegrees,
+    required this.condition,
+    this.measured = true,
+  });
+
+  factory HourForecast.fromJson(Map<String, dynamic> json, int offset) {
+    double fallen(Object? amount) => amount is Map ? _num(amount['1h']) : 0;
+    final wind = _num(json['wind_speed']);
+    return HourForecast(
+      time: localTime(json['dt'] as int, offset),
+      temp: _num(json['temp']),
+      feelsLike: _num(json['feels_like']),
+      uvi: _num(json['uvi']),
+      rainChance: _num(json['pop']),
+      rainMm: fallen(json['rain']) + fallen(json['snow']),
+      humidity: _num(json['humidity']),
+      dewPoint: _num(json['dew_point']),
+      pressure: _num(json['pressure']),
+      visibility: _num(json['visibility'], 10000),
+      windSpeed: wind,
+      windGust: _num(json['wind_gust'], wind),
+      windDegrees: _num(json['wind_deg']),
+      condition: Condition.fromJson(json['weather']),
+    );
+  }
+
+  static const openMeteoFields = [
+    'temperature_2m', 'apparent_temperature', 'relative_humidity_2m', //
+    'dew_point_2m', 'pressure_msl', 'wind_speed_10m', 'wind_gusts_10m',
+    'wind_direction_10m', 'precipitation', 'precipitation_probability',
+    'visibility', 'uv_index', 'weather_code', 'is_day',
+  ];
+
+  factory HourForecast.fromOpenMeteo(
+    Map<String, dynamic> hourly,
+    int index,
+    int offset,
+  ) {
+    double at(String field, [double fallback = 0]) =>
+        _num((hourly[field] as List)[index], fallback);
+    return HourForecast(
+      time: localTime((hourly['time'] as List)[index] as int, offset),
+      temp: at('temperature_2m'),
+      feelsLike: at('apparent_temperature'),
+      uvi: at('uv_index'),
+      rainChance: at('precipitation_probability') / 100,
+      rainMm: at('precipitation'),
+      humidity: at('relative_humidity_2m'),
+      dewPoint: at('dew_point_2m'),
+      pressure: at('pressure_msl'),
+      visibility: at('visibility', 10000),
+      windSpeed: at('wind_speed_10m'),
+      windGust: at('wind_gusts_10m'),
+      windDegrees: at('wind_direction_10m'),
+      condition: Condition.fromWmo(
+        at('weather_code').round(),
+        isNight: at('is_day') == 0,
+      ),
+      measured: false,
+    );
+  }
 
   final DateTime time;
   final double temp;
@@ -85,10 +180,134 @@ class HourForecast {
 
   /// Khả năng mưa, từ 0 đến 1.
   final double rainChance;
+  final double rainMm;
+  final double humidity;
+  final double dewPoint;
+  final double pressure;
+  final double visibility;
+  final double windSpeed;
+  final double windGust;
+  final double windDegrees;
   final Condition condition;
+
+  /// Lấy từ OpenWeather, cùng nguồn với các con số chính. Giờ bù từ
+  /// Open-Meteo thì là false.
+  final bool measured;
+
+  /// Dời số liệu theo độ lệch giữa hai nguồn ở chỗ nối, [part] từ 0 đến 1.
+  HourForecast _shifted(HourForecast here, HourForecast there, double part) {
+    double move(double value, double a, double b) => value + (a - b) * part;
+    return HourForecast(
+      time: time,
+      temp: move(temp, here.temp, there.temp),
+      feelsLike: move(feelsLike, here.feelsLike, there.feelsLike),
+      uvi: uvi,
+      rainChance: rainChance,
+      rainMm: rainMm,
+      humidity: move(humidity, here.humidity, there.humidity).clamp(0, 100),
+      dewPoint: move(dewPoint, here.dewPoint, there.dewPoint),
+      pressure: move(pressure, here.pressure, there.pressure),
+      visibility: visibility,
+      windSpeed: windSpeed,
+      windGust: windGust,
+      windDegrees: windDegrees,
+      condition: condition,
+      measured: false,
+    );
+  }
+
+  /// OpenWeather chỉ đo tầm nhìn tới 10 km và có giờ thiếu gió giật.
+  HourForecast _filled(HourForecast other) => HourForecast(
+    time: time,
+    temp: temp,
+    feelsLike: feelsLike,
+    uvi: uvi,
+    rainChance: rainChance,
+    rainMm: rainMm,
+    humidity: humidity,
+    dewPoint: dewPoint,
+    pressure: pressure,
+    visibility: visibility >= 10000 && other.visibility > visibility
+        ? other.visibility
+        : visibility,
+    windSpeed: windSpeed,
+    windGust: windGust > windSpeed || other.windGust < windSpeed
+        ? windGust
+        : other.windGust,
+    windDegrees: windDegrees,
+    condition: condition,
+  );
+
+  /// Ghép hai nguồn thành một dải liền, đường nối không bị gãy.
+  static List<HourForecast> join(
+    List<HourForecast> main,
+    List<HourForecast> extra,
+  ) {
+    if (extra.isEmpty || main.isEmpty) return main;
+    final known = {for (final hour in main) hour.time: hour};
+    final other = {for (final hour in extra) hour.time: hour};
+    final first = main.first, last = main.last;
+    final firstOther = other[first.time], lastOther = other[last.time];
+    HourForecast fit(HourForecast hour) {
+      if (hour.time.isBefore(first.time) && firstOther != null) {
+        final gap = first.time.difference(hour.time).inHours;
+        return hour._shifted(first, firstOther, (1 - gap / 10).clamp(0, 1));
+      }
+      if (hour.time.isAfter(last.time) && lastOther != null) {
+        final gap = hour.time.difference(last.time).inHours;
+        return hour._shifted(last, lastOther, (1 - gap / 24).clamp(0, 1));
+      }
+      return hour;
+    }
+
+    return [
+      for (final hour in extra)
+        if (!known.containsKey(hour.time)) fit(hour),
+      for (final hour in main)
+        other[hour.time] == null ? hour : hour._filled(other[hour.time]!),
+    ]..sort((a, b) => a.time.compareTo(b.time));
+  }
 }
 
 class DayForecast {
+  static const openMeteoFields = [
+    'weather_code', 'temperature_2m_max', 'temperature_2m_min', //
+    'sunrise', 'sunset', 'uv_index_max', 'precipitation_sum',
+    'precipitation_probability_max',
+  ];
+
+  /// Ngày nằm ngoài tầm của OpenWeather, [hours] là các giờ của ngày đó.
+  DayForecast.fromOpenMeteo(
+    Map<String, dynamic> daily,
+    int index,
+    int offset,
+    List<HourForecast> hours,
+  ) : date = _day(localTime((daily['time'] as List)[index] as int, offset)),
+      min = _num((daily['temperature_2m_min'] as List)[index]),
+      max = _num((daily['temperature_2m_max'] as List)[index]),
+      parts = {
+        for (final hour in const [6, 12, 18, 24])
+          hour: hours[math.min(hour, hours.length - 1)].temp,
+      },
+      feelsLikeParts = {
+        for (final hour in const [6, 12, 18, 24])
+          hour: hours[math.min(hour, hours.length - 1)].feelsLike,
+      },
+      uvi = _num((daily['uv_index_max'] as List)[index]),
+      rainChance =
+          _num((daily['precipitation_probability_max'] as List)[index]) / 100,
+      rainMm = _num((daily['precipitation_sum'] as List)[index]),
+      moonPhase = MoonState.at(
+        DateTime.fromMillisecondsSinceEpoch(
+          ((daily['time'] as List)[index] as int) * 1000 + 43200000,
+        ),
+      ).phase,
+      sunrise = _time((daily['sunrise'] as List)[index], offset),
+      sunset = _time((daily['sunset'] as List)[index], offset),
+      condition = Condition.fromWmo(
+        _num((daily['weather_code'] as List)[index]).round(),
+      );
+
   DayForecast.fromJson(Map<String, dynamic> json, int offset)
     : date = _day(localTime(json['dt'] as int, offset)),
       min = _num(json['temp']['min']),
@@ -159,12 +378,13 @@ class WeatherReport {
       uvi = _num(data['current']['uvi']),
       windSpeed = _num(data['current']['wind_speed']),
       windDegrees = _num(data['current']['wind_deg']),
+      _gust = data['current']['wind_gust'] as num?,
       condition = Condition.fromJson(data['current']['weather']),
       hours = [
         for (final hour in data['hourly'] as List)
           HourForecast.fromJson(hour, data['timezone_offset'] as int),
       ],
-      days = [
+      _days = [
         for (final day in data['daily'] as List)
           DayForecast.fromJson(day, data['timezone_offset'] as int),
       ],
@@ -172,11 +392,13 @@ class WeatherReport {
 
   factory WeatherReport.fromApi(
     Map<String, dynamic> oneCall,
-    Map<String, dynamic>? air,
-  ) => WeatherReport.fromJson({
+    Map<String, dynamic>? air, [
+    Map<String, dynamic>? more,
+  ]) => WeatherReport.fromJson({
     'at': clock().millisecondsSinceEpoch,
     'data': oneCall,
     'air': air,
+    'more': ?more,
   });
 
   factory WeatherReport.fromJson(Map<String, dynamic> json) => WeatherReport._(
@@ -201,14 +423,100 @@ class WeatherReport {
   /// Tốc độ gió tính bằng m/s.
   final double windSpeed;
   final double windDegrees;
+  final num? _gust;
   final Condition condition;
+
+  /// Từng giờ trong 48 giờ tới.
   final List<HourForecast> hours;
-  final List<DayForecast> days;
+  final List<DayForecast> _days;
   final AirQuality? air;
 
   Map<String, dynamic> toJson() => _raw;
 
-  Duration get age => clock().difference(fetchedAt);
+  late final List<HourForecast> _extra = () {
+    try {
+      final hourly = _raw['more']['hourly'] as Map<String, dynamic>;
+      return [
+        for (var i = 0; i < (hourly['time'] as List).length; i++)
+          HourForecast.fromOpenMeteo(hourly, i, offset),
+      ];
+    } catch (_) {
+      // Thiếu phần bù thì app vẫn chạy như chỉ có OpenWeather.
+      return const <HourForecast>[];
+    }
+  }();
+
+  /// Có số liệu bù từ Open-Meteo hay không.
+  bool get hasMore => _extra.isNotEmpty;
+
+  /// Mọi giờ có số liệu: từ hôm qua đến ngày cuối nếu có phần bù.
+  late final List<HourForecast> allHours = [
+    for (final hour in HourForecast.join(hours, _extra))
+      hour.time == DateTime.utc(now.year, now.month, now.day, now.hour)
+          ? _measuredNow(hour)
+          : hour,
+  ];
+
+  /// Giờ này lấy theo số đo mới nhất, để biểu đồ khớp với con số chính.
+  HourForecast _measuredNow(HourForecast hour) => HourForecast(
+    time: hour.time,
+    temp: temp,
+    feelsLike: feelsLike,
+    uvi: uvi,
+    rainChance: hour.rainChance,
+    rainMm: hour.rainMm,
+    humidity: humidity.toDouble(),
+    dewPoint: dewPoint,
+    pressure: pressure,
+    visibility: visibility < 10000 ? visibility : hour.visibility,
+    windSpeed: windSpeed,
+    windGust: math.max(_gust?.toDouble() ?? hour.windGust, windSpeed),
+    windDegrees: windDegrees,
+    condition: condition,
+  );
+
+  late final List<DayForecast> days = () {
+    if (!hasMore) return _days;
+    final last = _days.last.date;
+    final daily = _raw['more']['daily'] as Map<String, dynamic>?;
+    if (daily == null) return _days;
+    final byDay = <DateTime, List<HourForecast>>{};
+    for (final hour in _extra) {
+      final t = hour.time;
+      (byDay[DateTime.utc(t.year, t.month, t.day)] ??= []).add(hour);
+    }
+    return [
+      ..._days,
+      for (var i = 0; i < (daily['time'] as List).length; i++)
+        if (DayForecast._day(localTime((daily['time'] as List)[i], offset))
+            case final date when date.isAfter(last) && byDay[date] != null)
+          DayForecast.fromOpenMeteo(daily, i, offset, byDay[date]!),
+    ];
+  }();
+
+  HourForecast? _hourNow() {
+    final from = now.subtract(const Duration(hours: 1));
+    return allHours.where((hour) => hour.time.isAfter(from)).firstOrNull;
+  }
+
+  /// Gió giật lúc này, tính bằng m/s.
+  double get windGust {
+    final gust = _gust?.toDouble() ?? _hourNow()?.windGust ?? windSpeed;
+    return math.max(gust, windSpeed);
+  }
+
+  /// Tầm nhìn lúc này. OpenWeather dừng ở 10 km nên xa hơn thì lấy phần bù.
+  double get farthestView {
+    final other = _hourNow()?.visibility ?? 0;
+    return visibility >= 10000 && other > visibility ? other : visibility;
+  }
+
+  /// Đồng hồ của máy từng bị chỉnh thì lúc tải có thể nằm ở tương lai. Khi đó
+  /// coi như đã cũ để tải lại.
+  Duration get age {
+    final age = clock().difference(fetchedAt);
+    return age < const Duration(minutes: -1) ? const Duration(days: 365) : age;
+  }
 
   /// Giờ hiện tại ở nơi này.
   DateTime get now => localTime(clock().millisecondsSinceEpoch ~/ 1000, offset);

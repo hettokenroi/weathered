@@ -8,6 +8,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import '../data/location_service.dart';
 import '../data/notification_service.dart';
+import '../data/open_meteo.dart';
 import '../data/place_index.dart';
 import '../data/user_data.dart';
 import '../data/vietnam.dart';
@@ -253,6 +254,21 @@ class WeatherNotifier extends FamilyAsyncNotifier<WeatherView, Place> {
     }
   }
 }
+
+/// Thời tiết thường thấy vào [day] ở một nơi, tải một lần mỗi ngày.
+final climateProvider = FutureProvider.autoDispose
+    .family<Climate, (Place, DateTime)>((ref, key) async {
+      final (place, day) = key;
+      final cache = ref.read(weatherCacheProvider);
+      final saved = cache.climate(place, day);
+      if (saved != null) return saved;
+      final climate = await ref
+          .read(weatherApiProvider)
+          .more
+          .climate(place, day);
+      unawaited(cache.writeClimate(place, day, climate));
+      return climate;
+    });
 
 /// Nơi dùng cho thông báo: vị trí của máy, nếu không có thì thành phố đầu.
 final noticePlaceProvider = Provider<Place?>((ref) {

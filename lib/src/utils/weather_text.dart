@@ -34,6 +34,12 @@ class Units {
 
   static String decimal(double value) => _format('#,##0.#', value);
 
+  static String whole(double value) => _format('#,##0', value);
+
+  /// Số nhỏ thì giữ phần lẻ, từ 10 trở lên thì làm tròn.
+  static String short(double value) =>
+      _format(value.abs() >= 10 ? '#,##0' : '0.##', value);
+
   static String _format(String pattern, double value) =>
       NumberFormat(pattern, language.name).format(value);
 }
@@ -129,20 +135,33 @@ String summary(WeatherReport report, Units units) {
           '${current.text} until ${_hourPhrase(change.time, now)}, '
               'then ${_lowerFirst(change.condition.text)}.',
         );
-  if (current.isWet || (change?.condition.isWet ?? false)) return first;
+  if (current.isWet || (change?.condition.isWet ?? false)) {
+    return '$first${_gustNote(hours, units)}';
+  }
 
   for (final hour in hours.skip(1)) {
     if (hour.condition.isWet && hour.rainChance >= 0.4) {
       final from = _hourPhrase(hour.time, now);
-      return '$first ${tr('Có thể mưa từ $from.', 'Rain possible from $from.')}';
+      return '$first ${tr('Có thể mưa từ $from.', 'Rain possible from $from.')}'
+          '${_gustNote(hours, units)}';
     }
   }
   if ((now.hour >= 17 || now.hour < 5) && hours.isNotEmpty) {
     final night = hours.take(12).map((hour) => hour.temp).reduce(math.min);
     final low = units.temp(night);
-    return '$first ${tr('Đêm nay thấp nhất $low.', 'Low of $low tonight.')}';
+    return '$first ${tr('Đêm nay thấp nhất $low.', 'Low of $low tonight.')}'
+        '${_gustNote(hours, units)}';
   }
-  return first;
+  return '$first${_gustNote(hours, units)}';
+}
+
+/// Chỉ nhắc gió giật khi đủ mạnh để thấy khó chịu.
+String _gustNote(List<HourForecast> hours, Units units) {
+  if (hours.isEmpty) return '';
+  final gust = hours.take(12).map((hour) => hour.windGust).reduce(math.max);
+  if (gust < 7) return '';
+  final wind = units.wind(gust);
+  return ' ${tr('Gió giật tới $wind.', 'Wind gusts up to $wind.')}';
 }
 
 String feelsLikeNote(WeatherReport report) {
@@ -233,6 +252,16 @@ String windDirection(double degrees) {
   return tr(vi, en);
 }
 
+/// "306° TB" hoặc "306° NW".
+String windBearing(double degrees) {
+  const short = [
+    ('B', 'N'), ('ĐB', 'NE'), ('Đ', 'E'), ('ĐN', 'SE'), //
+    ('N', 'S'), ('TN', 'SW'), ('T', 'W'), ('TB', 'NW'),
+  ];
+  final (vi, en) = short[(degrees / 45).round() % 8];
+  return '${degrees.round() % 360}° ${tr(vi, en)}';
+}
+
 /// Cấp gió Beaufort, từ 0 đến 12.
 int windForce(double metersPerSecond) {
   const limits = [
@@ -253,6 +282,18 @@ String moonName(double phase) => switch (phase) {
   < 0.78 => tr('Nửa vầng cuối tháng', 'Last quarter'),
   _ => tr('Lưỡi liềm cuối tháng', 'Waning crescent'),
 };
+
+/// "26/12" hoặc "Dec 26".
+String shortDate(DateTime date) => tr(
+  '${date.day}/${date.month}',
+  '${_months[date.month - 1].substring(0, 3)} ${date.day}',
+);
+
+/// "Tháng 12, 2026" hoặc "December 2026".
+String monthName(DateTime date) => tr(
+  'Tháng ${date.month}, ${date.year}',
+  '${_months[date.month - 1]} ${date.year}',
+);
 
 /// Lúc dữ liệu được tải, thêm ngày nếu không phải hôm nay.
 String fetchedText(DateTime fetchedAt) {
@@ -295,16 +336,39 @@ String dayNote(WeatherReport report, DayForecast day, Units units) {
   return parts.join(' ');
 }
 
+/// Khoảng giờ có UV từ 3 trở lên, lúc cần che nắng.
+({int from, int to})? strongSun(List<DayPoint> points) {
+  final strong = points.where((point) => point.value.round() >= 3).toList();
+  if (strong.isEmpty) return null;
+  return (
+    from: strong.first.hour.floor(),
+    to: math.min(strong.last.hour.ceil() + 1, 19),
+  );
+}
+
+/// Câu ngắn dưới ô UV.
+String uvNote(WeatherReport report) {
+  final sun = strongSun(uvPoints(report, report.today).points);
+  if (sun == null) return tr('Cả ngày không gắt.', 'Low all day.');
+  if (report.now.hour >= sun.to) {
+    return tr('Thấp đến hết ngày.', 'Low for the rest of the day.');
+  }
+  return tr(
+    'Che nắng từ ${sun.from} đến ${sun.to} giờ.',
+    'Use sun protection ${hourText(sun.from)}–${hourText(sun.to)}.',
+  );
+}
+
 String uvAdvice(List<DayPoint> points) {
-  final strong = points.where((point) => point.value >= 3).toList();
-  if (strong.isEmpty) {
+  final sun = strongSun(points);
+  if (sun == null) {
     return tr(
       'Nắng không gắt, ra ngoài không cần che nhiều.',
       'The sun is mild. No extra protection needed.',
     );
   }
-  final from = hourText(strong.first.hour.floor());
-  final to = hourText(math.min(strong.last.hour.ceil() + 1, 19));
+  final from = hourText(sun.from);
+  final to = hourText(sun.to);
   return tr(
     'Che nắng và bôi kem chống nắng từ $from đến $to. '
         'Chỉ số từ 3 trở lên là đã có thể hại da.',
@@ -321,7 +385,7 @@ class DayPoint {
 }
 
 Iterable<HourForecast> hoursOf(WeatherReport report, DayForecast day) =>
-    report.hours.where((hour) => sameDay(hour.time, day.date));
+    report.allHours.where((hour) => sameDay(hour.time, day.date));
 
 /// Có đủ số liệu từng giờ quanh trưa, lúc trời nóng nhất hay không.
 bool hasMiddayHours(WeatherReport report, DayForecast day) =>
@@ -370,8 +434,83 @@ List<DayPoint> temperaturePoints(
     }
   }
   final hours = points.keys.toList()..sort();
-  return [for (final hour in hours) DayPoint(hour, points[hour]!)];
+  final list = [for (final hour in hours) DayPoint(hour, points[hour]!)];
+  if (!report.hasMore) return list;
+  return _untilMidnight(
+    feelsLike ? list : _fitDay(list, report, day),
+    report,
+    day,
+    (hour) => feelsLike ? hour.feelsLike : hour.temp,
+  );
 }
+
+/// Giờ bù lấy từ nguồn khác nên đỉnh có thể lệch vài độ so với con số cao
+/// nhất của ngày. Kéo giãn phần đó cho khớp, giữ nguyên các giờ đã biết.
+List<DayPoint> _fitDay(
+  List<DayPoint> points,
+  WeatherReport report,
+  DayForecast day,
+) {
+  final known = {
+    for (final hour in hoursOf(report, day))
+      if (hour.measured) hour.time.hour.toDouble(): hour.temp,
+  };
+  final peak = points.reduce((a, b) => b.value > a.value ? b : a);
+  final floor = points.reduce((a, b) => b.value < a.value ? b : a);
+  if (known.isEmpty && peak.value - floor.value > 1) {
+    final scale = (day.max - day.min) / (peak.value - floor.value);
+    return [
+      for (final point in points)
+        DayPoint(point.hour, day.min + (point.value - floor.value) * scale),
+    ];
+  }
+  if (known.isEmpty || known.containsKey(peak.hour)) return points;
+  final base = known.values.reduce(math.max);
+  if (peak.value - base < 1 || day.max <= base) return points;
+  final scale = ((day.max - base) / (peak.value - base)).clamp(0.5, 2.0);
+  return [
+    for (final point in points)
+      known.containsKey(point.hour) || point.value <= base
+          ? point
+          : DayPoint(point.hour, base + (point.value - base) * scale),
+  ];
+}
+
+/// Thêm điểm 24 giờ để đường vẽ chạm mép phải.
+List<DayPoint> _untilMidnight(
+  List<DayPoint> points,
+  WeatherReport report,
+  DayForecast day,
+  double Function(HourForecast hour) value,
+) {
+  if (points.isEmpty || points.last.hour != 23) return points;
+  final end = day.date.add(const Duration(days: 1));
+  final next = report.allHours.where((hour) => hour.time == end).firstOrNull;
+  return [
+    ...points,
+    // Ngày xa đã được kéo giãn nên chỉ lấy độ chênh giữa hai giờ.
+    if (next != null)
+      DayPoint(
+        24,
+        points.last.value + value(next) - value(hoursOf(report, day).last),
+      ),
+  ];
+}
+
+/// Một đại lượng theo từng giờ trong ngày, rỗng nếu chưa có số liệu.
+List<DayPoint> hourPoints(
+  WeatherReport report,
+  DayForecast day,
+  double Function(HourForecast hour) value,
+) => _untilMidnight(
+  [
+    for (final hour in hoursOf(report, day))
+      DayPoint(hour.time.hour.toDouble(), value(hour)),
+  ],
+  report,
+  day,
+  value,
+);
 
 /// Chỉ số UV trong ngày. Giờ nào API không cho thì ước tính theo độ cao mặt
 /// trời, đỉnh bằng mức cao nhất của ngày. [estimated] cho biết có ước tính.

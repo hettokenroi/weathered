@@ -12,12 +12,14 @@ import '../theme.dart';
 import '../utils/language.dart';
 import '../widgets/common.dart';
 import '../widgets/icons.dart';
+import '../widgets/motion.dart';
 import '../widgets/sky.dart';
 import '../widgets/weather_body.dart';
+import '../widgets/zoom_route.dart';
 import 'map_screen.dart';
 import 'places_screen.dart';
 
-const _barHeight = 60.0;
+const _barHeight = 64.0;
 
 /// Màn chính: vuốt ngang qua vị trí của máy và các thành phố đã lưu.
 class HomeScreen extends ConsumerStatefulWidget {
@@ -31,6 +33,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
   late final PageController _pages = PageController(
     initialPage: ref.read(selectedPageProvider),
   );
+  final _sky = SkyScroll();
   late final AppLifecycleListener _lifecycle = AppLifecycleListener(
     onResume: () {
       // Người dùng có thể vừa đổi quyền trong cài đặt của máy.
@@ -63,6 +66,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
     _timer?.cancel();
     _lifecycle.dispose();
     _pages.dispose();
+    _sky.dispose();
     super.dispose();
   }
 
@@ -82,20 +86,26 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
     }
   }
 
-  void _openPlaces() =>
-      Navigator.of(context)
-          .push(MaterialPageRoute<void>(builder: (_) => const PlacesScreen()));
+  void _openPlaces() => Navigator.of(context).push(
+    PlacesRoute(
+      zoom: ref.read(homeZoomProvider),
+      builder: (_) => const PlacesScreen(),
+    ),
+  );
 
-  void _openMap(int page, bool useLocation, List<Place> places) {
+  void _openMap(Rect? from, int page, bool useLocation, List<Place> places) {
     final current = ref.read(currentPlaceProvider).valueOrNull;
     final index = page - (useLocation ? 1 : 0);
     final center = index < 0
         ? current ?? places.firstOrNull
         : places.elementAtOrNull(index);
     if (center == null) return;
-    Navigator.of(
-      context,
-    ).push(MaterialPageRoute<void>(builder: (_) => MapScreen(center: center)));
+    Navigator.of(context).push(
+      GrowRoute<void>(
+        from: from,
+        builder: (_) => MapScreen(center: center),
+      ),
+    );
   }
 
   @override
@@ -121,46 +131,97 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
     ref.watch(noticeSchedulerProvider);
 
     final bottom = _barHeight + MediaQuery.paddingOf(context).bottom;
-    return Scaffold(
-      body: Stack(
-        fit: StackFit.expand,
-        children: [
-          PageView.builder(
-            controller: _pages,
-            itemCount: count,
-            onPageChanged: (index) =>
-                ref.read(selectedPageProvider.notifier).state = index,
-            itemBuilder: (context, index) {
-              if (useLocation && index == 0) {
-                return _CurrentPage(bottomInset: bottom, onList: _openPlaces);
-              }
-              final place = places[index - (useLocation ? 1 : 0)];
-              return PlacePage(
-                key: ValueKey(place.key),
-                place: place,
-                bottomInset: bottom,
-                onList: _openPlaces,
-              );
-            },
+    return HomeZoomView(
+      zoom: ref.watch(homeZoomProvider),
+      child: Scaffold(
+        body: SharedSky(
+          scroll: _sky,
+          child: Stack(
+            fit: StackFit.expand,
+            children: [
+              _HomeSky(
+                scroll: _sky,
+                place: useLocation && page == 0
+                    ? ref.watch(currentPlaceProvider).valueOrNull
+                    : places.elementAtOrNull(page - (useLocation ? 1 : 0)),
+              ),
+              PageView.builder(
+                controller: _pages,
+                itemCount: count,
+                onPageChanged: (index) =>
+                    ref.read(selectedPageProvider.notifier).state = index,
+                itemBuilder: (context, index) {
+                  if (useLocation && index == 0) {
+                    return _CurrentPage(
+                      bottomInset: bottom,
+                      onList: _openPlaces,
+                    );
+                  }
+                  final place = places[index - (useLocation ? 1 : 0)];
+                  return PlacePage(
+                    key: ValueKey(place.key),
+                    place: place,
+                    bottomInset: bottom,
+                    onList: _openPlaces,
+                  );
+                },
+              ),
+              Positioned(
+                left: 0,
+                right: 0,
+                bottom: 0,
+                child: _BottomBar(
+                  page: page,
+                  count: count,
+                  hasLocation: useLocation,
+                  onMap: (from) => _openMap(from, page, useLocation, places),
+                  onList: _openPlaces,
+                ),
+              ),
+            ],
           ),
-          Positioned(
-            left: 0,
-            right: 0,
-            bottom: 0,
-            child: _BottomBar(
-              page: page,
-              count: count,
-              hasLocation: useLocation,
-              onMap: () => _openMap(page, useLocation, places),
-              onList: _openPlaces,
-            ),
-          ),
-        ],
+        ),
       ),
     );
   }
 }
 
+/// Bầu trời chung nằm sau các trang. Vuốt sang nơi khác thì mờ dần qua bầu
+/// trời mới, còn chữ và thẻ trượt đi như thường.
+class _HomeSky extends ConsumerWidget {
+  const _HomeSky({required this.place, required this.scroll});
+  final Place? place;
+  final SkyScroll scroll;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final place = this.place;
+    final report = place == null
+        ? null
+        : ref.watch(weatherProvider(place)).valueOrNull?.report;
+    final scene = report == null
+        ? SkyScene.waiting
+        : SkyScene.of(report, place!);
+    return AnimatedSwitcher(
+      // Vừa chọn nơi khác trong danh sách thì trang còn bị che, đổi luôn.
+      duration: ref.read(homeZoomProvider).value > 0
+          ? Duration.zero
+          : motion(context, 700),
+      // Nền cũ đứng nguyên phía sau, chỉ nền mới hiện dần lên.
+      switchOutCurve: const Threshold(0),
+      layoutBuilder: (current, previous) =>
+          Stack(fit: StackFit.expand, children: [...previous, ?current]),
+      child: SkyBackground(
+        scene,
+        key: ValueKey(scene),
+        scroll: scroll,
+        place: place,
+      ),
+    );
+  }
+}
+
+/// Hai nút tròn và hàng chấm nổi trên nội dung, nhìn xuyên qua được.
 class _BottomBar extends StatelessWidget {
   const _BottomBar({
     required this.page,
@@ -173,72 +234,117 @@ class _BottomBar extends StatelessWidget {
   final int page;
   final int count;
   final bool hasLocation;
-  final VoidCallback onMap;
+
+  /// Kèm chỗ của nút, để bản đồ nở ra từ đó.
+  final ValueChanged<Rect?> onMap;
   final VoidCallback onList;
 
+  // Ba miếng kính dùng chung một lần làm mờ cho nhẹ máy.
   @override
-  Widget build(BuildContext context) => ClipRect(
-    child: BackdropFilter(
-      filter: ImageFilter.blur(sigmaX: 18, sigmaY: 18),
-      child: Container(
-        height: _barHeight + MediaQuery.paddingOf(context).bottom,
-        padding: EdgeInsets.fromLTRB(
-          12,
-          0,
-          12,
-          MediaQuery.paddingOf(context).bottom,
-        ),
-        decoration: const BoxDecoration(
-          color: Color(0x8C1A2337),
-          border: Border(top: BorderSide(color: AppColors.divider)),
-        ),
-        child: Row(
-          mainAxisAlignment: MainAxisAlignment.spaceBetween,
-          children: [
-            RoundButton(
-              art: UiArt.map,
-              label: tr('Bản đồ', 'Map'),
-              onPressed: onMap,
+  Widget build(BuildContext context) => BackdropGroup(
+    child: Padding(
+      padding: EdgeInsets.fromLTRB(
+        20,
+        0,
+        20,
+        MediaQuery.paddingOf(context).bottom + 10,
+      ),
+      child: Row(
+        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+        spacing: 12,
+        children: [
+          Builder(
+            builder: (context) => _Glass(
+              child: RoundButton(
+                art: UiArt.map,
+                label: tr('Bản đồ', 'Map'),
+                onPressed: () => onMap(rectOf(context)),
+              ),
             ),
-            Semantics(
+          ),
+          Flexible(
+            child: Semantics(
               label: tr(
                 'Trang ${page + 1} trên $count',
                 'Page ${page + 1} of $count',
               ),
-              child: Row(
-                spacing: 8,
-                children: [
-                  for (var i = 0; i < count; i++)
-                    i == 0 && hasLocation
-                        ? UiIcon(
-                            UiArt.navigation,
-                            size: 12,
-                            color: _dotColor(i == page),
-                          )
-                        : Container(
-                            width: 7,
-                            height: 7,
-                            decoration: BoxDecoration(
-                              shape: BoxShape.circle,
-                              color: _dotColor(i == page),
+              child: _Glass(
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 16,
+                    vertical: 11,
+                  ),
+                  child: FittedBox(
+                    fit: BoxFit.scaleDown,
+                    child: Row(
+                      spacing: 8,
+                      children: [
+                        for (var i = 0; i < count; i++)
+                          TweenAnimationBuilder(
+                            tween: ColorTween(end: _dotColor(i == page)),
+                            duration: motion(context, 260),
+                            builder: (context, color, _) => SizedBox(
+                              height: 12,
+                              child: i == 0 && hasLocation
+                                  ? UiIcon(
+                                      UiArt.navigation,
+                                      size: 12,
+                                      color: color!,
+                                    )
+                                  : AnimatedContainer(
+                                      duration: motion(context, 260),
+                                      curve: smoothOut,
+                                      width: i == page ? 9 : 7,
+                                      decoration: BoxDecoration(
+                                        shape: BoxShape.circle,
+                                        color: color,
+                                      ),
+                                    ),
                             ),
                           ),
-                ],
+                      ],
+                    ),
+                  ),
+                ),
               ),
             ),
-            RoundButton(
+          ),
+          _Glass(
+            child: RoundButton(
               art: UiArt.list,
               label: tr('Danh sách thành phố', 'City list'),
               onPressed: onList,
             ),
-          ],
-        ),
+          ),
+        ],
       ),
     ),
   );
 
   Color _dotColor(bool active) =>
-      active ? AppColors.textPrimary : const Color(0x66FFFFFF);
+      active ? AppColors.textPrimary : const Color(0x73FFFFFF);
+}
+
+/// Miếng kính mờ, thấy lờ mờ nội dung trôi phía sau.
+class _Glass extends StatelessWidget {
+  const _Glass({required this.child});
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) => ClipRRect(
+    borderRadius: BorderRadius.circular(26),
+    child: BackdropFilter.grouped(
+      filter: ImageFilter.blur(sigmaX: 16, sigmaY: 16),
+      child: DecoratedBox(
+        decoration: BoxDecoration(
+          color: const Color(0x731A2337),
+          borderRadius: BorderRadius.circular(26),
+          border: Border.all(color: const Color(0x29FFFFFF)),
+        ),
+        child: child,
+      ),
+    ),
+  );
 }
 
 /// Trang của vị trí máy: tìm vị trí trước rồi mới tải thời tiết.
@@ -366,7 +472,7 @@ class LoadingPage extends StatelessWidget {
   Widget build(BuildContext context) => Stack(
     fit: StackFit.expand,
     children: [
-      const SkyBackground(look: SkyLook.cloudyNight),
+      const PageSky(SkyScene.waiting),
       Center(
         child: Padding(
           padding: const EdgeInsets.all(32),
@@ -412,7 +518,7 @@ class MessagePage extends StatelessWidget {
   Widget build(BuildContext context) => Stack(
     fit: StackFit.expand,
     children: [
-      const SkyBackground(look: SkyLook.cloudyNight),
+      const PageSky(SkyScene.waiting),
       Center(
         child: SingleChildScrollView(
           padding: const EdgeInsets.fromLTRB(32, 32, 32, 100),

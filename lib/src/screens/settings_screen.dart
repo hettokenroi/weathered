@@ -16,7 +16,7 @@ import 'account_screen.dart';
 import 'home_screen.dart' show locationHelp;
 import 'sign_in_screen.dart';
 
-const appVersion = '2.2';
+const appVersion = '2.3';
 
 class SettingsScreen extends ConsumerWidget {
   const SettingsScreen({super.key});
@@ -198,6 +198,14 @@ class SettingsScreen extends ConsumerWidget {
                       value: 'OpenWeather',
                       onTap: () => launchUrl(
                         Uri.parse('https://openweathermap.org/'),
+                        mode: LaunchMode.externalApplication,
+                      ),
+                    ),
+                    SettingsRow(
+                      label: tr('Số liệu bù', 'Extra data'),
+                      value: 'Open-Meteo',
+                      onTap: () => launchUrl(
+                        Uri.parse('https://open-meteo.com/'),
                         mode: LaunchMode.externalApplication,
                       ),
                     ),

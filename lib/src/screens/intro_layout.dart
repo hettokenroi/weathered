@@ -28,7 +28,7 @@ class IntroLayout extends StatelessWidget {
     body: Stack(
       fit: StackFit.expand,
       children: [
-        SkyBackground(look: look),
+        SkyBackground(SkyScene(look)),
         SafeArea(
           child: LayoutBuilder(
             builder: (context, box) => SingleChildScrollView(

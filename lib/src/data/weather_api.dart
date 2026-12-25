@@ -5,6 +5,7 @@ import 'package:http/http.dart' as http;
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../api/api_key.dart';
+import 'open_meteo.dart';
 import 'user_data.dart';
 import 'vietnam.dart';
 import 'weather_models.dart';
@@ -20,9 +21,10 @@ class WeatherFailure implements Exception {
 }
 
 class WeatherApi {
-  WeatherApi(this._client);
+  WeatherApi(this._client) : more = OpenMeteo(_client);
 
   final http.Client _client;
+  final OpenMeteo more;
 
   Future<dynamic> _get(String path, Map<String, String> query) async {
     final uri = Uri.https('api.openweathermap.org', path, {
@@ -51,20 +53,29 @@ class WeatherApi {
 
   Future<WeatherReport> report(Place place) async {
     final at = _at(place.lat, place.lon);
-    // Hai yêu cầu chạy song song. Thiếu chất lượng không khí thì vẫn hiện
-    // phần còn lại.
+    // Các yêu cầu chạy song song. Thiếu chất lượng không khí hay phần bù của
+    // Open-Meteo thì vẫn hiện phần còn lại.
     final air = _get(
       '/data/2.5/air_pollution',
       at,
     ).then<Map<String, dynamic>?>((json) => json).catchError((_) => null);
+    final extra = more
+        .details(place)
+        .then<Map<String, dynamic>?>((json) => json)
+        .catchError((_) => null);
     final oneCall = await _get('/data/3.0/onecall', {
       ...at,
       'exclude': 'minutely,alerts',
       'units': 'metric',
     });
     final airJson = await air;
+    final extraJson = await extra;
     try {
-      return WeatherReport.fromApi(oneCall as Map<String, dynamic>, airJson);
+      return WeatherReport.fromApi(
+        oneCall as Map<String, dynamic>,
+        airJson,
+        extraJson,
+      );
     } catch (_) {
       // Dữ liệu trả về thiếu hoặc sai dạng.
       throw const WeatherFailure(FailureKind.server);
@@ -145,11 +156,30 @@ class WeatherCache {
   Future<void> write(Place place, WeatherReport report) =>
       _prefs.setString('weather:${place.key}', jsonEncode(report.toJson()));
 
-  /// Xoá dự báo của những nơi không còn trong danh sách.
+  /// Trung bình nhiều năm, tính cho đúng ngày [today].
+  Climate? climate(Place place, DateTime today) {
+    try {
+      final json = jsonDecode(_prefs.getString('climate:${place.key}')!);
+      if (json['day'] != today.toIso8601String()) return null;
+      return Climate.fromJson(json as Map<String, dynamic>);
+    } catch (_) {
+      return null;
+    }
+  }
+
+  Future<void> writeClimate(Place place, DateTime today, Climate climate) =>
+      _prefs.setString(
+        'climate:${place.key}',
+        jsonEncode({'day': today.toIso8601String(), ...climate.toJson()}),
+      );
+
+  /// Xoá dữ liệu của những nơi không còn trong danh sách.
   Future<void> keepOnly(Iterable<Place> places) async {
-    final keep = {for (final place in places) 'weather:${place.key}'};
+    final keep = {for (final place in places) place.key};
     for (final key in _prefs.getKeys().toList()) {
-      if (key.startsWith('weather:') && !keep.contains(key)) {
+      final parts = key.split(':');
+      if (const ['weather', 'climate'].contains(parts.first) &&
+          !keep.contains(parts.last)) {
         await _prefs.remove(key);
       }
     }
