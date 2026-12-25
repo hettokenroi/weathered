@@ -195,7 +195,7 @@ class MetricDay {
     Metric.temperature => '${value.round()}°',
     Metric.humidity => '${value.round()}%',
     Metric.pressure => Units.whole(value),
-    Metric.rain => Units.short(value),
+    Metric.rain || Metric.visibility => Units.short(value),
     _ => '${value.round()}',
   };
 
@@ -215,6 +215,9 @@ class MetricDay {
   double get _high => _values.reduce(math.max);
   double get _average =>
       _values.fold(0.0, (sum, value) => sum + value) / points.length;
+
+  /// Cả ngày gần như không đổi, chỉ cần ghi một số thay vì "14 đến 14".
+  bool get _steady => tickText(_low) == tickText(_high);
 
   /// Số lớn và dòng nhỏ khi chưa chạm vào biểu đồ.
   ({String value, String note}) get headline {
@@ -290,7 +293,10 @@ class MetricDay {
         value: text(_average),
         note: tr('Trung bình', 'Average'),
       ),
-      _ => (value: '${tickText(_low)}–${text(_high)}', note: range),
+      _ => (
+        value: _steady ? text(_high) : '${tickText(_low)}–${text(_high)}',
+        note: range,
+      ),
     };
   }
 
@@ -334,7 +340,10 @@ class MetricDay {
       final wet = hours.where((hour) => hour.rainMm >= 0.1).toList();
       final total = units.rain(day.rainMm);
       if (wet.isEmpty) {
-        return tr('Cả ngày mưa khoảng $total.', 'About $total for the day.');
+        return tr(
+          'Cả ngày mưa khoảng $total, chưa rõ lúc nào.',
+          'About $total for the day, timing not known yet.',
+        );
       }
       final most = wet.reduce((a, b) => b.rainMm > a.rainMm ? b : a);
       final hour = hourText(most.time.hour);
@@ -351,24 +360,37 @@ class MetricDay {
         final force = windForce(
           hours.map((hour) => hour.windSpeed).reduce(math.max),
         );
+        final speed = _steady
+            ? tr('khoảng ${text(_high)}', 'around ${text(_high)}')
+            : tr(
+                'từ ${tickText(_low)} đến ${text(_high)}',
+                'from ${tickText(_low)} to ${text(_high)}',
+              );
         return tr(
-          'Gió từ ${tickText(_low)} đến ${text(_high)} (cấp $force), chủ yếu '
-              'từ hướng $from. Gió giật tới ${text(gust)}.',
-          'Wind from ${tickText(_low)} to ${text(_high)} (force $force), '
-              'mostly from the ${from.toLowerCase()}. Gusts up to '
+          'Gió $speed (cấp $force), chủ yếu từ hướng $from. Gió giật tới '
               '${text(gust)}.',
+          'Wind $speed (force $force), mostly from the '
+              '${from.toLowerCase()}. Gusts up to ${text(gust)}.',
         );
       case Metric.humidity:
         final dew = hours.map((hour) => hour.dewPoint);
         final low = units.temp(dew.reduce(math.min));
         final high = units.temp(dew.reduce(math.max));
+        final range = low == high
+            ? tr('khoảng $low', 'around $low')
+            : tr('từ $low đến $high', '$low to $high');
         return tr(
-          'Độ ẩm trung bình ${text(_average)}. Điểm sương từ $low đến $high.',
-          'Average humidity is ${text(_average)}. The dew point is $low to '
-              '$high.',
+          'Độ ẩm trung bình ${text(_average)}. Điểm sương $range.',
+          'Average humidity is ${text(_average)}. The dew point is $range.',
         );
       case Metric.visibility:
         final low = _low * 1000;
+        if (_steady) {
+          return tr(
+            'Tầm nhìn cả ngày khoảng ${text(_high)}. ${visibilityNote(low)}',
+            'Visibility stays around ${text(_high)}. ${visibilityNote(low)}',
+          );
+        }
         return tr(
           'Tầm nhìn từ ${tickText(_low)} đến ${text(_high)}. Lúc kém nhất: '
               '${visibilityNote(low)}',
@@ -376,6 +398,12 @@ class MetricDay {
               '${visibilityNote(low)}',
         );
       case _:
+        if (_steady) {
+          return tr(
+            'Áp suất cả ngày khoảng ${text(_average)}.',
+            'Pressure stays around ${text(_average)}.',
+          );
+        }
         return tr(
           'Áp suất trung bình ${text(_average)}, thấp nhất ${tickText(_low)}, '
               'cao nhất ${tickText(_high)}.',

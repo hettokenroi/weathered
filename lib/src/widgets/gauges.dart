@@ -297,17 +297,17 @@ class _CompassPainter extends CustomPainter {
     canvas.rotate((degrees + 90) * math.pi / 180);
     final line = _stroke(AppColors.textPrimary, 3);
     final fill = Paint()..color = AppColors.textPrimary;
-    canvas.drawLine(const Offset(-44, 0), const Offset(-26, 0), line);
-    canvas.drawLine(const Offset(26, 0), const Offset(38, 0), line);
+    canvas.drawLine(const Offset(-40, 0), const Offset(-26, 0), line);
+    canvas.drawLine(const Offset(26, 0), const Offset(35, 0), line);
     canvas.drawPath(
       Path()
-        ..moveTo(50, 0)
-        ..lineTo(36, 6.5)
-        ..lineTo(36, -6.5)
+        ..moveTo(46, 0)
+        ..lineTo(33, 6.5)
+        ..lineTo(33, -6.5)
         ..close(),
       fill,
     );
-    canvas.drawCircle(const Offset(-46, 0), 4, fill);
+    canvas.drawCircle(const Offset(-42, 0), 4, fill);
     canvas.restore();
   }
 
@@ -379,7 +379,8 @@ class PressureDial extends StatelessWidget {
         milliseconds: 1200,
         builder: (context, t) => CustomPaint(
           painter: _PressurePainter(970 + (hpa - 970) * t),
-          child: child,
+          // Vòng tròn không lớn thêm được, phóng chữ thì chữ đè lên nhau.
+          child: MediaQuery.withNoTextScaling(child: child),
         ),
       ),
     );

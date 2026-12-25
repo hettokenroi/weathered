@@ -616,22 +616,34 @@ class _TrackPainter extends CustomPainter {
       bar(const Color(0x33FFFFFF)),
     );
     canvas.drawLine(Offset(x(0), y), Offset(x(part), y), bar(AppColors.link));
-    for (var hour = 0; hour <= last; hour += 6) {
-      final text = TextPainter(
-        text: TextSpan(
-          text: hourText(start.add(Duration(hours: hour)).hour),
-          style: AppText.caption.tertiary.copyWith(
-            fontFamily: 'Inter',
-            fontSize: fontSize,
+    final labels = [
+      for (var hour = 0; hour <= last; hour += 6)
+        TextPainter(
+          text: TextSpan(
+            text: hourText(start.add(Duration(hours: hour)).hour),
+            style: AppText.caption.tertiary.copyWith(
+              fontFamily: 'Inter',
+              fontSize: fontSize,
+            ),
           ),
-        ),
-        textDirection: TextDirection.ltr,
-      )..layout();
-      final left = x(hour / last) - text.width / 2;
-      text.paint(
-        canvas,
-        Offset(left.clamp(0.0, math.max(0, size.width - text.width)), 24),
+          textDirection: TextDirection.ltr,
+        )..layout(),
+    ];
+    double left(int index) {
+      final text = labels[index];
+      return (x(index * 6 / last) - text.width / 2).clamp(
+        0.0,
+        math.max(0, size.width - text.width),
       );
+    }
+
+    // Không đủ chỗ thì bỏ bớt một nửa số giờ, để chữ không đè lên nhau.
+    final tight = [
+      for (var i = 1; i < labels.length; i++)
+        left(i) - left(i - 1) - labels[i - 1].width,
+    ].any((gap) => gap < 6);
+    for (final (index, text) in labels.indexed) {
+      if (!tight || index.isEven) text.paint(canvas, Offset(left(index), 24));
       text.dispose();
     }
     canvas.drawCircle(

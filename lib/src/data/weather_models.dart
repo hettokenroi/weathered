@@ -216,6 +216,24 @@ class HourForecast {
     );
   }
 
+  HourForecast _withRain(double amount, double chance) => HourForecast(
+    time: time,
+    temp: temp,
+    feelsLike: feelsLike,
+    uvi: uvi,
+    rainChance: chance,
+    rainMm: amount,
+    humidity: humidity,
+    dewPoint: dewPoint,
+    pressure: pressure,
+    visibility: visibility,
+    windSpeed: windSpeed,
+    windGust: windGust,
+    windDegrees: windDegrees,
+    condition: condition,
+    measured: measured,
+  );
+
   /// OpenWeather chỉ đo tầm nhìn tới 10 km và có giờ thiếu gió giật.
   HourForecast _filled(HourForecast other) => HourForecast(
     time: time,
@@ -450,12 +468,42 @@ class WeatherReport {
   bool get hasMore => _extra.isNotEmpty;
 
   /// Mọi giờ có số liệu: từ hôm qua đến ngày cuối nếu có phần bù.
-  late final List<HourForecast> allHours = [
+  late final List<HourForecast> allHours = _matchRain([
     for (final hour in HourForecast.join(hours, _extra))
       hour.time == DateTime.utc(now.year, now.month, now.day, now.hour)
           ? _measuredNow(hour)
           : hour,
-  ];
+  ]);
+
+  /// Tổng mưa của ngày lấy từ OpenWeather, còn giờ bù lấy từ Open-Meteo. Chỉnh
+  /// các giờ bù cho cộng lại đúng tổng đó, để biểu đồ khớp với con số chính.
+  List<HourForecast> _matchRain(List<HourForecast> all) {
+    DateTime dateOf(DateTime t) => DateTime.utc(t.year, t.month, t.day);
+    final known = <DateTime, double>{}, filled = <DateTime, double>{};
+    for (final hour in all) {
+      final sums = hour.measured ? known : filled;
+      sums.update(
+        dateOf(hour.time),
+        (sum) => sum + hour.rainMm,
+        ifAbsent: () => hour.rainMm,
+      );
+    }
+    final byDate = {for (final day in _days) dateOf(day.date): day};
+    HourForecast match(HourForecast hour) {
+      final date = dateOf(hour.time);
+      final day = byDate[date];
+      if (hour.measured || day == null) return hour;
+      final left = math.max(0.0, day.rainMm - (known[date] ?? 0));
+      final sum = filled[date]!;
+      return hour._withRain(
+        sum > 0 ? hour.rainMm * left / sum : 0,
+        // Một giờ không thể dễ mưa hơn cả ngày.
+        math.min(hour.rainChance, day.rainChance),
+      );
+    }
+
+    return [for (final hour in all) match(hour)];
+  }
 
   /// Giờ này lấy theo số đo mới nhất, để biểu đồ khớp với con số chính.
   HourForecast _measuredNow(HourForecast hour) => HourForecast(

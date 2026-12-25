@@ -444,11 +444,18 @@ class PlaceCard extends ConsumerWidget {
                 Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text(
-                      place.label,
-                      style: AppText.subtitle,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
+                    // Tên dài thì nhỏ lại trước, quá dài mới cắt bớt.
+                    FittedBox(
+                      fit: BoxFit.scaleDown,
+                      child: ConstrainedBox(
+                        constraints: const BoxConstraints(maxWidth: 260),
+                        child: Text(
+                          place.label,
+                          style: AppText.subtitle,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                        ),
+                      ),
                     ),
                     Text(subtitle, style: AppText.caption.secondary),
                   ],

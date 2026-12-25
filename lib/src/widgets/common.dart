@@ -31,7 +31,12 @@ class CardLabel extends StatelessWidget {
     spacing: 6,
     children: [
       UiIcon(art, size: 15, color: AppColors.textSecondary),
-      Flexible(child: Text(text, style: AppText.caption.secondary)),
+      Flexible(
+        child: FittedBox(
+          fit: BoxFit.scaleDown,
+          child: Text(text, style: AppText.caption.secondary, maxLines: 1),
+        ),
+      ),
     ],
   );
 }
@@ -254,12 +259,18 @@ class Segmented extends StatelessWidget {
                     child: ConstrainedBox(
                       constraints: const BoxConstraints(minHeight: 36),
                       child: Center(
-                        child: Text(
-                          label,
-                          maxLines: 1,
-                          style: index == selected
-                              ? AppText.smallBold
-                              : AppText.small,
+                        child: Padding(
+                          padding: const EdgeInsets.symmetric(horizontal: 4),
+                          child: FittedBox(
+                            fit: BoxFit.scaleDown,
+                            child: Text(
+                              label,
+                              maxLines: 1,
+                              style: index == selected
+                                  ? AppText.smallBold
+                                  : AppText.small,
+                            ),
+                          ),
                         ),
                       ),
                     ),

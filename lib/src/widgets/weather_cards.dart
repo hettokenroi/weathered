@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -147,7 +149,8 @@ class _HourCell extends StatelessWidget {
   @override
   Widget build(BuildContext context) => MergeSemantics(
     child: SizedBox(
-      width: 58,
+      // Rộng theo cỡ chữ để giờ của hai cột không dính nhau.
+      width: MediaQuery.textScalerOf(context).scale(58),
       child: Column(
         spacing: 4,
         children: [
@@ -410,23 +413,60 @@ class WindCard extends StatelessWidget {
     onTap: onTap,
     header: CardLabel(UiArt.wind, tr('Gió', 'Wind')),
     padding: const EdgeInsets.fromLTRB(16, 2, 18, 16),
-    child: Row(
-      spacing: 20,
-      children: [
-        Expanded(
-          child: _Rows([
-            (tr('Tốc độ', 'Speed'), units.wind(report.windSpeed)),
-            (tr('Gió giật', 'Gusts'), units.wind(report.windGust)),
-            (tr('Hướng', 'Direction'), windBearing(report.windDegrees)),
-          ]),
-        ),
-        Compass(
-          degrees: report.windDegrees,
-          value: units.windValue(report.windSpeed),
-          unit: units.settings.wind.label,
-        ),
+    child: _RowsBesideArt(
+      rows: [
+        (tr('Tốc độ', 'Speed'), units.wind(report.windSpeed)),
+        (tr('Gió giật', 'Gusts'), units.wind(report.windGust)),
+        (tr('Hướng', 'Direction'), windBearing(report.windDegrees)),
       ],
+      artSize: 120,
+      art: Compass(
+        degrees: report.windDegrees,
+        value: units.windValue(report.windSpeed),
+        unit: units.settings.wind.label,
+      ),
     ),
+  );
+}
+
+/// Các dòng số liệu nằm cạnh một hình tròn. Màn hẹp hay chữ to thì hình nhỏ
+/// lại trước, rồi chữ bớt to, để không chữ nào bị bẻ làm đôi.
+class _RowsBesideArt extends StatelessWidget {
+  const _RowsBesideArt({
+    required this.rows,
+    required this.art,
+    required this.artSize,
+  });
+
+  final List<(String, String)> rows;
+  final Widget art;
+  final double artSize;
+
+  static const _gap = 20.0;
+
+  /// Bề ngang của dòng dài nhất, "Direction 315° NW", khi chữ chưa phóng to.
+  static const _rowWidth = 124.0;
+
+  @override
+  Widget build(BuildContext context) => LayoutBuilder(
+    builder: (context, box) {
+      final room = box.maxWidth - _gap;
+      final wanted = MediaQuery.textScalerOf(context).scale(_rowWidth);
+      final size = (room - wanted).clamp(90.0, artSize);
+      return MediaQuery.withClampedTextScaling(
+        maxScaleFactor: math.max(1, (room - size) / _rowWidth),
+        child: Row(
+          spacing: _gap,
+          children: [
+            Expanded(child: _Rows(rows)),
+            SizedBox.square(
+              dimension: size,
+              child: FittedBox(child: art),
+            ),
+          ],
+        ),
+      );
+    },
   );
 }
 
@@ -539,28 +579,24 @@ class MoonCard extends StatelessWidget {
       onTap: () => MoonSheet.open(context, place, report),
       header: CardLabel(UiArt.moon, moonName(moon.phase)),
       padding: const EdgeInsets.fromLTRB(16, 2, 18, 16),
-      child: Row(
-        spacing: 20,
-        children: [
-          Expanded(
-            child: _Rows([
-              (tr('Phần sáng', 'Illumination'), percent(moon.lit)),
-              (
-                up ? tr('Trăng lặn', 'Moonset') : tr('Trăng mọc', 'Moonrise'),
-                time == null
-                    ? '--'
-                    : clockText(
-                        localTime(
-                          time.millisecondsSinceEpoch ~/ 1000,
-                          report.offset,
-                        ),
-                      ),
-              ),
-              (tr('Trăng tròn tới', 'Next full moon'), daysUntil(moon)),
-            ]),
+      child: _RowsBesideArt(
+        rows: [
+          (tr('Phần sáng', 'Illumination'), percent(moon.lit)),
+          (
+            up ? tr('Trăng lặn', 'Moonset') : tr('Trăng mọc', 'Moonrise'),
+            time == null
+                ? '--'
+                : clockText(
+                    localTime(
+                      time.millisecondsSinceEpoch ~/ 1000,
+                      report.offset,
+                    ),
+                  ),
           ),
-          MoonDisc(moon.phase, tilt: moon.tilt, size: 108),
+          (tr('Trăng tròn tới', 'Next full moon'), daysUntil(moon)),
         ],
+        artSize: 108,
+        art: MoonDisc(moon.phase, tilt: moon.tilt, size: 108),
       ),
     );
   }

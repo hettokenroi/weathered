@@ -68,6 +68,46 @@ void main() {
       expect(values.reduce((a, b) => a > b ? a : b), closeTo(day.max, 0.6));
       expect(values.reduce((a, b) => a < b ? a : b), closeTo(day.min, 0.6));
     });
+
+    test('các cột mưa cộng lại đúng bằng tổng mưa của ngày', () {
+      final wet = oneCall();
+      final days = wet['daily'] as List;
+      for (final day in days) {
+        (day as Map)['rain'] = 6;
+      }
+      (days[5] as Map)
+        ..remove('rain')
+        ..['pop'] = 0.1;
+      final data = WeatherReport.fromApi(wet, airJson, openMeteo());
+      double bars(int index) => hoursOf(
+        data,
+        data.days[index],
+      ).fold(0, (sum, hour) => sum + hour.rainMm);
+      // Nguồn bù đoán 1,5 mm mỗi ngày, chỉnh lại theo tổng của OpenWeather.
+      expect(bars(4), closeTo(6, 0.01));
+      expect(bars(5), 0);
+      final chances = hoursOf(
+        data,
+        data.days[5],
+      ).map((hour) => hour.rainChance);
+      expect(chances.every((chance) => chance <= 0.1), isTrue);
+      // Ngày chỉ có nguồn bù thì giữ nguyên.
+      expect(bars(8), closeTo(1.5, 0.01));
+    });
+  });
+
+  test('cả ngày không đổi thì chỉ ghi một số', () {
+    final data = fullReport();
+    MetricDay far(Metric metric) =>
+        MetricDay(data, data.days[5], metric, units);
+    expect(far(Metric.wind).headline.value, '14 km/h');
+    expect(far(Metric.wind).summary, startsWith('Gió khoảng 14 km/h (cấp 3)'));
+    expect(far(Metric.visibility).headline.value, '24 km');
+    expect(
+      far(Metric.visibility).summary,
+      'Tầm nhìn cả ngày khoảng 24 km. Nhìn xa rất rõ.',
+    );
+    expect(far(Metric.humidity).summary, contains('Điểm sương khoảng 23°.'));
   });
 
   test('mọi số liệu của mọi ngày đều có số lớn và lời giải thích', () {

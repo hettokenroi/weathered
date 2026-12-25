@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'dart:io';
 import 'dart:math';
 
+import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_map/flutter_map.dart';
@@ -23,6 +24,7 @@ import 'package:weather_app/src/data/user_data.dart';
 import 'package:weather_app/src/data/weather_models.dart';
 import 'package:weather_app/src/state/account.dart';
 import 'package:weather_app/src/state/providers.dart';
+import 'package:weather_app/src/widgets/sticky_card.dart';
 import 'package:weather_app/src/widgets/weather_map.dart';
 
 const vietnam = 7 * 3600;
@@ -433,6 +435,51 @@ Future<Widget> testApp({
     ],
     child: const WeatherApp(),
   );
+}
+
+/// Chữ bị cắt, bị bẻ đôi, lạc font hay đè lên nhau trên màn đang mở.
+List<String> textProblems(WidgetTester tester) {
+  final problems = <String>[];
+  final inCards = <(String, Element, List<Rect>)>[];
+  for (final element in find.byType(RichText).evaluate()) {
+    final box = element.renderObject! as RenderParagraph;
+    final text = box.text.toPlainText();
+    if (text.isEmpty || !box.hasSize || box.size.isEmpty) continue;
+    if (ModalRoute.of(element)?.isCurrent == false) continue;
+    final font = box.text.style?.fontFamily ?? '';
+    if (font != 'Inter' && !font.contains('Icons')) {
+      problems.add('"$text" dùng font "$font"');
+    }
+    if (box.didExceedMaxLines) problems.add('"$text" bị cắt');
+    if (box.maxLines != 1 &&
+        box.getMinIntrinsicWidth(double.infinity) > box.size.width + 0.6) {
+      problems.add('"$text" bị bẻ đôi');
+    }
+    final card = element.findAncestorWidgetOfExactType<StickyCard>();
+    // Phần đầu của thẻ này ẩn sẵn sau nội dung, cuộn tới mới hiện.
+    if (card == null || card.lateHeader) continue;
+    final matrix = box.getTransformTo(null);
+    final all = TextSelection(baseOffset: 0, extentOffset: text.length);
+    inCards.add((
+      text,
+      element,
+      [
+        for (final part in box.getBoxesForSelection(all))
+          MatrixUtils.transformRect(matrix, part.toRect().deflate(1.5)),
+      ],
+    ));
+  }
+  for (final (index, (text, element, parts)) in inCards.indexed) {
+    final card = element.findAncestorWidgetOfExactType<StickyCard>();
+    for (final (other, element, others) in inCards.skip(index + 1)) {
+      if (element.findAncestorWidgetOfExactType<StickyCard>() != card) continue;
+      final touching = parts.any(
+        (a) => others.map(a.intersect).any((c) => c.width > 1 && c.height > 3),
+      );
+      if (touching) problems.add('"$text" đè lên "$other"');
+    }
+  }
+  return problems;
 }
 
 Future<void> loadFonts() async {

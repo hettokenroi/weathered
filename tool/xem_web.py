@@ -14,7 +14,13 @@ class Handler(SimpleHTTPRequestHandler):
         super().end_headers()
 
 
+class Server(ThreadingHTTPServer):
+    # Mặc định chỉ cho 5 kết nối chờ. Trình duyệt hỏi nhiều tệp cùng lúc là
+    # có tệp bị từ chối, mất tệp font thì trang trống trơn.
+    request_queue_size = 256
+
+
 if __name__ == '__main__':
-    ThreadingHTTPServer(
+    Server(
         ('127.0.0.1', 8765), partial(Handler, directory=str(WEB))
     ).serve_forever()

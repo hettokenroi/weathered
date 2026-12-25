@@ -16,7 +16,7 @@ import 'account_screen.dart';
 import 'home_screen.dart' show locationHelp;
 import 'sign_in_screen.dart';
 
-const appVersion = '2.3';
+const appVersion = '2.3.1';
 
 class SettingsScreen extends ConsumerWidget {
   const SettingsScreen({super.key});

@@ -161,8 +161,14 @@ class _DayChartState extends State<DayChart>
                   children: [
                     for (final child in head)
                       Expanded(
-                        child: Center(
-                          child: FittedBox(fit: BoxFit.scaleDown, child: child),
+                        child: Padding(
+                          padding: const EdgeInsets.symmetric(horizontal: 2),
+                          child: Center(
+                            child: FittedBox(
+                              fit: BoxFit.scaleDown,
+                              child: child,
+                            ),
+                          ),
                         ),
                       ),
                   ],
