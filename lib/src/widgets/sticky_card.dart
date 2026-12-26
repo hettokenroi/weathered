@@ -6,11 +6,8 @@ import 'package:material_ui/material_ui.dart';
 import '../theme.dart';
 import 'motion.dart';
 
-/// Vạch ngay dưới tên thành phố, thẻ cuộn tới đây thì dính lại.
 class PinLine extends InheritedWidget {
   const PinLine({super.key, required this.y, required super.child});
-
-  /// Tính từ mép trên của vùng cuộn.
   final double y;
 
   static double? of(BuildContext context) =>
@@ -20,8 +17,6 @@ class PinLine extends InheritedWidget {
   bool updateShouldNotify(PinLine old) => old.y != y;
 }
 
-/// Thẻ mờ trên nền trời. Khi cuộn tới [PinLine], phần đầu dính lại, nội dung
-/// chui dần vào dưới nó rồi cả thẻ mờ đi, giống trên iPhone.
 class StickyCard extends StatelessWidget {
   const StickyCard({
     super.key,
@@ -36,8 +31,6 @@ class StickyCard extends StatelessWidget {
   final Widget header;
   final Widget child;
   final EdgeInsets padding;
-
-  /// Phần đầu chỉ hiện khi thẻ đã dính, lúc thường không chiếm chỗ.
   final bool lateHeader;
   final VoidCallback? onTap;
   final String? semanticLabel;
@@ -55,7 +48,6 @@ class StickyCard extends StatelessWidget {
         children: [
           Padding(
             padding: const EdgeInsets.fromLTRB(16, 13, 16, 9),
-            // Lúc chưa hiện thì trình đọc màn hình cũng bỏ qua.
             child: ExcludeSemantics(excluding: lateHeader, child: header),
           ),
           RepaintBoundary(
@@ -118,10 +110,8 @@ class _RenderSticky extends RenderBox
     markNeedsPaint();
   }
 
-  /// Phần thẻ đã trôi qua vạch dính.
   double _hidden = 0;
 
-  /// Chỗ của thẻ trong cả trang, để biết trước lúc nào cần vẽ lại.
   double _place = 0;
 
   RenderBox get _header => firstChild!;
@@ -230,7 +220,6 @@ class _RenderSticky extends RenderBox
     final left = size.height - _hidden;
     if (left <= 0) return;
     final header = _header.size.height;
-    // Còn lại ít hơn phần đầu thì cả thẻ trôi lên và mờ đi.
     final smallest = header + 6;
     final top = math.min(_hidden, size.height - smallest);
     final shown = lateHeader
@@ -278,7 +267,6 @@ class _RenderSticky extends RenderBox
 
   @override
   bool hitTestChildren(BoxHitTestResult result, {required Offset position}) {
-    // Phần đã chui vào trong thì không bấm được nữa.
     if (position.dy < _hidden) return false;
     if (!lateHeader && _header.hitTest(result, position: position)) return true;
     final at = (_body.parentData! as _StickyParentData).offset;

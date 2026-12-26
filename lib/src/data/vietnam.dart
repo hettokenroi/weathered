@@ -1,4 +1,3 @@
-/// Tên tạm cho vị trí của máy khi chưa biết đó là đâu.
 const unnamedPlace = 'Vị trí của tôi';
 
 const _accents = {
@@ -24,17 +23,15 @@ final Map<int, String> _plain = {
     for (final rune in entry.value.runes) rune: entry.key,
 };
 
-/// Bỏ dấu và viết thường, để gõ "da lat" vẫn ra "Đà Lạt".
 String foldAccents(String text) {
   final out = StringBuffer();
   for (final rune in text.toLowerCase().runes) {
-    if (rune >= 0x300 && rune <= 0x36f) continue; // dấu rời
+    if (rune >= 0x300 && rune <= 0x36f) continue;
     out.write(_plain[rune] ?? String.fromCharCode(rune));
   }
   return out.toString();
 }
 
-/// "Thành phố Đà Lạt" thành "Đà Lạt", riêng Hồ Chí Minh giữ chữ "TP.".
 String shortPlaceName(String name) {
   if (foldAccents(name).contains('ho chi minh')) return 'TP. Hồ Chí Minh';
   return name.replaceFirst(
@@ -43,8 +40,6 @@ String shortPlaceName(String name) {
   );
 }
 
-/// Tên một nơi ở Việt Nam khi viết trong câu tiếng Anh: "Đà Nẵng" thành
-/// "Da Nang", "Quận 1" thành "District 1".
 String plainPlaceName(String name) {
   const special = {
     unnamedPlace: 'My Location',
@@ -67,7 +62,6 @@ String plainPlaceName(String name) {
   return out.toString();
 }
 
-/// Tỉnh cũ sang tỉnh sau khi sắp xếp năm 2025. OpenWeather còn dùng tên cũ.
 const _mergedProvinces = {
   'Hà Giang': 'Tuyên Quang',
   'Yên Bái': 'Lào Cai',

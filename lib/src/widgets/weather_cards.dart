@@ -20,7 +20,6 @@ import 'moon_view.dart';
 import 'motion.dart';
 import 'sticky_card.dart';
 
-/// Chữ trong khung có bề rộng cố định, tự nhỏ lại khi người dùng phóng chữ.
 class _Fit extends StatelessWidget {
   const _Fit(
     this.text,
@@ -57,7 +56,6 @@ class HourlyCard extends StatelessWidget {
   final Units units;
   final VoidCallback? onTap;
 
-  /// Lúc mặt trời mọc hoặc lặn nằm giữa hai giờ, true là mọc.
   (DateTime, bool)? _sunBetween(DateTime from, DateTime to) {
     for (final day in report.days) {
       for (final (time, up) in [(day.sunrise, true), (day.sunset, false)]) {
@@ -149,7 +147,6 @@ class _HourCell extends StatelessWidget {
   @override
   Widget build(BuildContext context) => MergeSemantics(
     child: SizedBox(
-      // Rộng theo cỡ chữ để giờ của hai cột không dính nhau.
       width: MediaQuery.textScalerOf(context).scale(58),
       child: Column(
         spacing: 4,
@@ -327,7 +324,6 @@ class AirCard extends StatelessWidget {
   );
 }
 
-/// Ô vuông nhỏ: nhãn, số lớn, phần giữa và phần giải thích ở đáy.
 class InfoTile extends StatelessWidget {
   const InfoTile({
     super.key,
@@ -378,7 +374,6 @@ class InfoTile extends StatelessWidget {
   );
 }
 
-/// Hai ô cạnh nhau, cao bằng nhau.
 class TilePair extends StatelessWidget {
   const TilePair(this.left, this.right, {super.key});
   final Widget left;
@@ -429,8 +424,6 @@ class WindCard extends StatelessWidget {
   );
 }
 
-/// Các dòng số liệu nằm cạnh một hình tròn. Màn hẹp hay chữ to thì hình nhỏ
-/// lại trước, rồi chữ bớt to, để không chữ nào bị bẻ làm đôi.
 class _RowsBesideArt extends StatelessWidget {
   const _RowsBesideArt({
     required this.rows,
@@ -443,8 +436,6 @@ class _RowsBesideArt extends StatelessWidget {
   final double artSize;
 
   static const _gap = 20.0;
-
-  /// Bề ngang của dòng dài nhất, "Direction 315° NW", khi chữ chưa phóng to.
   static const _rowWidth = 124.0;
 
   @override
@@ -470,7 +461,6 @@ class _RowsBesideArt extends StatelessWidget {
   );
 }
 
-/// Vài dòng tên và giá trị, cách nhau bằng một vạch.
 class _Rows extends StatelessWidget {
   const _Rows(this.rows);
   final List<(String, String)> rows;
@@ -495,7 +485,6 @@ class _Rows extends StatelessWidget {
   );
 }
 
-/// Hôm nay nóng hay mát hơn mọi năm.
 class AveragesTile extends ConsumerWidget {
   const AveragesTile({super.key, required this.place, required this.report});
   final Place place;
@@ -557,7 +546,6 @@ class AveragesTile extends ConsumerWidget {
   }
 }
 
-/// Thẻ mặt trăng nằm ngang, bấm vào để xem trăng cỡ lớn.
 class MoonCard extends StatelessWidget {
   const MoonCard({super.key, required this.place, required this.report});
   final Place place;
@@ -602,7 +590,6 @@ class MoonCard extends StatelessWidget {
   }
 }
 
-/// Các ô số liệu ở nửa dưới màn hình, mỗi phần tử là một hàng.
 List<Widget> detailTiles({
   required Place place,
   required WeatherReport report,

@@ -9,18 +9,14 @@ import 'account.dart';
 import 'cloud_data.dart';
 import 'firebase_options.dart';
 
-/// Phần chạy trên Firebase của app.
 class Backend {
   const Backend(this.accounts, this.cloud);
   final AccountService accounts;
   final CloudStore cloud;
 }
 
-/// Đặt `--dart-define=FIREBASE_EMULATOR=true` để thử với Firebase giả lập trên
-/// máy tính, không đụng tới dữ liệu thật.
 const _useEmulator = bool.fromEnvironment('FIREBASE_EMULATOR');
 
-/// Trả về null khi app chưa gắn dự án Firebase hoặc nền tảng chưa hỗ trợ.
 Future<Backend?> connectFirebase() async {
   final options = _useEmulator
       ? const FirebaseOptions(
@@ -39,7 +35,6 @@ Future<Backend?> connectFirebase() async {
     await auth.useAuthEmulator('localhost', 9099);
     store.useFirestoreEmulator('localhost', 8080);
   }
-  // Điện thoại tự giữ bản lưu để dùng khi mất mạng, web thì phải bật.
   if (kIsWeb) {
     store.settings = store.settings.copyWith(persistenceEnabled: true);
   }
@@ -99,7 +94,6 @@ class FirebaseAccounts implements AccountService {
 
   @override
   Future<void> sendPasswordReset(String email) => _guard(() async {
-    // Thư viết bằng thứ tiếng đang chọn trong app.
     await _auth.setLanguageCode(language.name);
     await _auth.sendPasswordResetEmail(email: email);
     return null;
@@ -134,14 +128,12 @@ class FirebaseAccounts implements AccountService {
     return null;
   });
 
-  /// Để lần sau Google cho chọn lại tài khoản.
   Future<void> _forgetGoogle() async {
     if (kIsWeb || googleServerClientId.isEmpty) return;
     await _prepareGoogle();
     await GoogleSignIn.instance.signOut();
   }
 
-  /// Trả về false nếu người dùng tự huỷ.
   static Future<bool> _guard(Future<Object?> Function() action) async {
     try {
       await action();

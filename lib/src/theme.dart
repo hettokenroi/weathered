@@ -1,6 +1,5 @@
 import 'package:material_ui/material_ui.dart';
 
-/// Màu lấy từ bản thiết kế, cùng tên với biến màu trong Figma.
 abstract final class AppColors {
   static const textPrimary = Color(0xFFFFFFFF);
   static const textSecondary = Color(0xCCFFFFFF);
@@ -17,8 +16,6 @@ abstract final class AppColors {
   static const sun = Color(0xFFFFC83D);
   static const rain = Color(0xFF8AD4FF);
   static const danger = Color(0xFFD64550);
-
-  /// Đỏ nhạt hơn để chữ nhỏ đọc rõ trên nền tối.
   static const dangerText = Color(0xFFFF8B93);
   static const mapSea = Color(0xFF12283B);
   static const mapLand = Color(0xFF35545F);
@@ -26,7 +23,6 @@ abstract final class AppColors {
   static const mapPanel = Color(0xEB1B2A3D);
   static const markOutline = Color(0xFF2A3853);
 
-  /// Thang màu từ tốt đến xấu, dùng cho không khí và UV.
   static const levels = [
     Color(0xFF5BD27B),
     Color(0xFFF4D74A),
@@ -43,7 +39,6 @@ abstract final class AppColors {
     (36.0, Color(0xFFFF7A3A)),
   ];
 
-  /// Màu của một mức nhiệt: xanh dương khi lạnh, cam khi nóng.
   static Color temperature(double celsius) {
     for (var i = 0; i < _tempRamp.length - 1; i++) {
       final (from, a) = _tempRamp[i];
@@ -56,7 +51,6 @@ abstract final class AppColors {
   }
 }
 
-/// Kiểu chữ lấy từ bản thiết kế.
 abstract final class AppText {
   static const hugeTemp = TextStyle(
     fontSize: 98,
@@ -98,7 +92,6 @@ abstract final class AppText {
     fontWeight: FontWeight.w500,
     letterSpacing: -0.2,
   );
-  // Ghi rõ letterSpacing 0, nếu không Material tự giãn chữ thêm.
   static const body = TextStyle(
     fontSize: 16,
     height: 24 / 16,

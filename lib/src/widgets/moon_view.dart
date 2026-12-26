@@ -6,7 +6,6 @@ import 'package:material_ui/material_ui.dart';
 
 import '../utils/weather_text.dart';
 
-/// Ảnh mây và mặt trăng, tải một lần rồi dùng chung.
 class SkyArt extends ChangeNotifier {
   SkyArt._() {
     _load('clouds').then((image) {
@@ -27,7 +26,6 @@ class SkyArt extends ChangeNotifier {
 
   static final instance = SkyArt._();
 
-  /// Ảnh mây lặp lại được theo cả hai chiều.
   ImageShader? cloudShader;
   ui.Image? moon;
 
@@ -38,7 +36,6 @@ class SkyArt extends ChangeNotifier {
   }
 }
 
-/// Vẽ mặt trăng vào [box], phần tối gần như trong suốt.
 void paintMoon(
   Canvas canvas,
   Rect box,
@@ -68,7 +65,6 @@ void paintMoon(
   }
   canvas.translate(box.center.dx, box.center.dy);
   canvas.rotate(tilt);
-  // Nửa đầu tháng tối bên trái, nửa cuối tháng tối bên phải.
   final waxing = phase <= 0.5;
   final side = waxing ? -1.0 : 1.0;
   final edge = math.cos(phase * 2 * math.pi) * radius * -side;
@@ -86,7 +82,6 @@ void paintMoon(
     Paint()
       ..color = const Color(0xF0000000)
       ..blendMode = BlendMode.dstOut
-      // Ranh giới sáng tối trên mặt trăng thật cũng nhoè.
       ..maskFilter = MaskFilter.blur(BlurStyle.normal, radius * 0.045),
   );
   canvas.restore();

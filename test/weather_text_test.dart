@@ -14,18 +14,18 @@ void main() {
   setUpAll(() => initializeDateFormatting('vi'));
   setUp(() => clock = () => fixedNow);
 
-  test('giờ lấy theo nơi xem, không theo máy', () {
+  test('times use the place, not the device', () {
     expect(report().now, DateTime.utc(2026, 12, 25, 17, 45));
     expect(report().hours.first.time.hour, 17);
     expect(report().today.date, DateTime.utc(2026, 12, 25));
   });
 
-  group('câu tóm tắt', () {
-    test('mưa rồi tạnh', () {
+  group('summary', () {
+    test('rain that stops', () {
       expect(summary(report(), units), 'Mưa nhẹ đến 21 giờ, sau đó nhiều mây.');
     });
 
-    test('không báo thay đổi chỉ kéo dài một giờ', () {
+    test('one-hour changes are not mentioned', () {
       final data = oneCall(
         current: 804,
         hourCondition: (i) => i == 3 ? 800 : 804,
@@ -37,7 +37,7 @@ void main() {
       );
     });
 
-    test('đang nắng mà lát nữa mưa', () {
+    test('sunny now, rain later', () {
       final data = oneCall(
         current: 800,
         hourCondition: (i) => i >= 10 ? 501 : 800,
@@ -50,7 +50,7 @@ void main() {
     });
   });
 
-  test('đổi đơn vị và viết số kiểu Việt Nam', () {
+  test('unit conversion and Vietnamese number format', () {
     const other = Units(
       AppSettings(
         temp: TempUnit.fahrenheit,
@@ -70,7 +70,7 @@ void main() {
     expect(other.rain(25.4), '1 inch');
   });
 
-  test('hướng gió, cấp gió, mức UV, pha trăng', () {
+  test('wind direction, wind force, UV level, moon phase', () {
     expect([0, 50, 200, 350].map((d) => windDirection(d.toDouble())), [
       'Bắc',
       'Đông Bắc',
@@ -92,15 +92,15 @@ void main() {
     ]);
   });
 
-  group('biểu đồ trong ngày', () {
-    test('hôm nay ghép giờ đã qua từ các mốc sáng, trưa', () {
+  group('day chart', () {
+    test('today fills past hours from morning and noon values', () {
       final data = report();
       final points = temperaturePoints(data, data.today);
       expect(points.map((point) => point.hour).take(3), [6, 12, 17]);
       expect(points.last.hour, 23);
     });
 
-    test('ngày xa chỉ có các mốc trong ngày', () {
+    test('later days only have a few points', () {
       final data = report();
       final points = temperaturePoints(data, data.days[5]);
       expect(points.map((point) => point.hour), [0, 6, 12, 15, 18, 24]);
@@ -108,7 +108,7 @@ void main() {
       expect(dayNote(data, data.days[5], units), startsWith('Cao nhất 34°'));
     });
 
-    test('ngày mai có đủ từng giờ thì nói giờ nóng nhất', () {
+    test('tomorrow has full hours, so the note names the hottest one', () {
       final data = report();
       expect(
         dayNote(data, data.days[1], units),
@@ -116,7 +116,7 @@ void main() {
       );
     });
 
-    test('UV ước tính không vượt mức cao nhất của ngày', () {
+    test('estimated UV never exceeds the daily peak', () {
       final data = report();
       final uv = uvPoints(data, data.days[5]);
       expect(uv.estimated, isTrue);
@@ -129,8 +129,8 @@ void main() {
     });
   });
 
-  group('thông báo', () {
-    test('báo trước khi mưa 30 phút, một lần mỗi đợt', () {
+  group('notifications', () {
+    test('rain alerts come 30 minutes early, once per spell', () {
       final data = oneCall(
         current: 804,
         hourCondition: (i) => i >= 6 && i < 9 ? 500 : 804,
@@ -142,11 +142,9 @@ void main() {
         const AppSettings(rainAlert: true),
       );
       expect(notices, hasLength(1));
-      // Mưa lúc 23 giờ Việt Nam, tức 16:00 UTC.
       expect(notices.single.at.toUtc(), DateTime.utc(2026, 12, 25, 15, 30));
       expect(notices.single.title, 'Sắp mưa ở TP. Hồ Chí Minh');
 
-      // Máy có thể báo trễ thì hẹn sớm 1 tiếng.
       final early = planNotices(
         report(data),
         hcm,
@@ -156,11 +154,11 @@ void main() {
       expect(early.single.at.toUtc(), DateTime.utc(2026, 12, 25, 15));
     });
 
-    test('tắt hết thì không hẹn gì', () {
+    test('nothing is scheduled when everything is off', () {
       expect(planNotices(report(), hcm, const AppSettings()), isEmpty);
     });
 
-    test('mỗi sáng một tin, bỏ các giờ đã qua', () {
+    test('one notice each morning, skipping past times', () {
       final notices = planNotices(
         report(),
         hcm,
@@ -172,8 +170,8 @@ void main() {
     });
   });
 
-  group('tìm thành phố có sẵn', () {
-    test('gõ không dấu, ưu tiên Việt Nam', () {
+  group('searching bundled cities', () {
+    test('accents are optional and Vietnam comes first', () {
       expect(placeIndex.search('da').map((p) => p.name).take(2), [
         'Đà Nẵng',
         'Đà Lạt',
@@ -184,7 +182,7 @@ void main() {
       expect(placeIndex.search('  '), isEmpty);
     });
 
-    test('rút gọn tên và đổi tỉnh cũ sang tỉnh mới', () {
+    test('names are shortened and old provinces become new ones', () {
       expect(shortPlaceName('Thành phố Đà Lạt'), 'Đà Lạt');
       expect(shortPlaceName('Thành phố Hồ Chí Minh'), 'TP. Hồ Chí Minh');
       expect(regionName('Bình Thuận Province', 'VN'), 'Lâm Đồng');
@@ -192,7 +190,7 @@ void main() {
     });
   });
 
-  test('dữ liệu người dùng lưu rồi đọc lại vẫn đủ', () {
+  test('saved user data is complete when read back', () {
     const user = UserData(
       places: [hcm, hanoi],
       recent: [hanoi],

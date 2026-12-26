@@ -8,8 +8,6 @@ import '../theme.dart';
 import '../utils/weather_text.dart';
 import 'motion.dart';
 
-/// Biểu đồ một ngày. Chạm hoặc kéo để xem từng giờ. Đổi ngày hay đổi loại số
-/// liệu thì đường cũ biến dần thành đường mới.
 class DayChart extends StatefulWidget {
   const DayChart({
     super.key,
@@ -30,33 +28,17 @@ class DayChart extends StatefulWidget {
   });
 
   final List<DayPoint> points;
-
-  /// Đường phụ vẽ nhạt hơn, ví dụ gió giật.
   final List<DayPoint> second;
-
-  /// Vùng thường gặp vẽ mờ phía sau.
   final List<DayPoint> bandLow;
   final List<DayPoint> bandHigh;
-
-  /// Vẽ cột thay cho đường, dùng cho lượng mưa.
   final bool bars;
-
-  /// Các vạch ngang từ thấp đến cao.
   final List<double> ticks;
   final String Function(double value) tickLabel;
   final Color Function(double value) colorAt;
-
-  /// Giờ hiện tại, phần trước đó vẽ mờ đi.
   final double? now;
-
-  /// Hàng nhỏ phía trên, chia đều theo giờ.
   final List<Widget>? head;
-
-  /// Bề ngang của biểu đồ, thường là 24 giờ.
   final double span;
   final List<String>? labels;
-
-  /// Chỗ đang chạm, null thì đánh dấu lúc này hoặc điểm cao nhất.
   final double? selected;
   final ValueChanged<double?> onSelected;
 
@@ -121,7 +103,6 @@ class _DayChartState extends State<DayChart>
 
   void _pick(double part) {
     final at = (part * widget.span).clamp(0.0, widget.span);
-    // Rung nhẹ mỗi khi ngón tay đi qua một giờ.
     if (at.round() != _lastHour) {
       _lastHour = at.round();
       HapticFeedback.selectionClick();
@@ -239,8 +220,6 @@ class _DayChartState extends State<DayChart>
   }
 }
 
-/// Giá trị ở một giờ bất kỳ trên đường cong mềm đi qua mọi điểm, không vọt
-/// quá đỉnh hay đáy.
 double valueAt(List<DayPoint> points, double hour) {
   if (points.length == 1 || hour <= points.first.hour) {
     return points.first.value;
@@ -267,7 +246,6 @@ double valueAt(List<DayPoint> points, double hour) {
       (t3 - t2) * gap * tangent(i + 1);
 }
 
-/// Hình của biểu đồ, mọi số đã đổi về khoảng 0 đến 1 để trộn hai hình được.
 class _Shape {
   const _Shape(
     this.start,
@@ -327,7 +305,6 @@ class _Shape {
   final List<double>? high;
   final List<double>? bars;
 
-  /// Cùng hình nhưng nằm sát đáy, để lần đầu hiện ra thì mọc lên.
   _Shape flat() {
     List<double>? zero(List<double>? line) =>
         line == null ? null : List.filled(line.length, 0);
@@ -461,7 +438,6 @@ class _ChartPainter extends CustomPainter {
       );
     }
 
-    // Giờ đã qua mờ đi, để thấy ngay lúc này đang ở đâu.
     if (chart.now case final now?) {
       canvas.drawRect(
         Rect.fromLTRB(0, 0, now / chart.span * size.width, size.height),

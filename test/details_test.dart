@@ -29,8 +29,8 @@ void main() {
   setUpAll(loadFonts);
   setUp(() => clock = () => fixedNow);
 
-  group('ghép hai nguồn dự báo', () {
-    test('đủ 10 ngày, giờ liền nhau, không giờ nào lặp', () {
+  group('merging the two forecast sources', () {
+    test('covers 10 days with consecutive, unique hours', () {
       final data = fullReport();
       expect(data.hasMore, isTrue);
       expect(data.upcomingDays, hasLength(10));
@@ -44,14 +44,14 @@ void main() {
       expect(hours.first.time, DateTime.utc(2026, 12, 24));
     });
 
-    test('chỗ nối nhiệt độ không bị nhảy', () {
+    test('temperature does not jump where the sources meet', () {
       final data = fullReport();
       final index = data.allHours.indexWhere((hour) => hour.measured);
       final before = data.allHours[index - 1], after = data.allHours[index];
       expect((before.temp - after.temp).abs(), lessThan(2));
     });
 
-    test('hôm nay có cả các giờ đã qua, tầm nhìn vượt 10 km', () {
+    test('today includes past hours and visibility above 10 km', () {
       final data = fullReport();
       final points = temperaturePoints(data, data.today);
       expect(points.first.hour, 0);
@@ -61,7 +61,7 @@ void main() {
       expect(data.windGust, greaterThanOrEqualTo(data.windSpeed));
     });
 
-    test('ngày xa vẽ đúng mức cao nhất và thấp nhất', () {
+    test('later days match the daily high and low', () {
       final data = fullReport();
       final day = data.days[5];
       final values = temperaturePoints(data, day).map((point) => point.value);
@@ -69,7 +69,7 @@ void main() {
       expect(values.reduce((a, b) => a < b ? a : b), closeTo(day.min, 0.6));
     });
 
-    test('các cột mưa cộng lại đúng bằng tổng mưa của ngày', () {
+    test('rain bars add up to the daily total', () {
       final wet = oneCall();
       final days = wet['daily'] as List;
       for (final day in days) {
@@ -83,7 +83,6 @@ void main() {
         data,
         data.days[index],
       ).fold(0, (sum, hour) => sum + hour.rainMm);
-      // Nguồn bù đoán 1,5 mm mỗi ngày, chỉnh lại theo tổng của OpenWeather.
       expect(bars(4), closeTo(6, 0.01));
       expect(bars(5), 0);
       final chances = hoursOf(
@@ -91,12 +90,11 @@ void main() {
         data.days[5],
       ).map((hour) => hour.rainChance);
       expect(chances.every((chance) => chance <= 0.1), isTrue);
-      // Ngày chỉ có nguồn bù thì giữ nguyên.
       expect(bars(8), closeTo(1.5, 0.01));
     });
   });
 
-  test('cả ngày không đổi thì chỉ ghi một số', () {
+  test('a steady day shows a single number', () {
     final data = fullReport();
     MetricDay far(Metric metric) =>
         MetricDay(data, data.days[5], metric, units);
@@ -110,7 +108,7 @@ void main() {
     expect(far(Metric.humidity).summary, contains('Điểm sương khoảng 23°.'));
   });
 
-  test('mọi số liệu của mọi ngày đều có số lớn và lời giải thích', () {
+  test('every metric of every day has a value and a note', () {
     for (final each in AppLanguage.values) {
       language = each;
       for (final data in [report(), fullReport()]) {
@@ -132,15 +130,15 @@ void main() {
     language = AppLanguage.vi;
   });
 
-  test('vạch chia của biểu đồ tròn số và ôm hết giá trị', () {
+  test('chart ticks are round and cover every value', () {
     expect(niceTicks(23.4, 33.2, const [2, 4, 5]), [20, 24, 28, 32, 36]);
     final small = niceTicks(0, 0.3);
     expect(small.first, 0);
     expect(small.last, greaterThanOrEqualTo(0.3));
   });
 
-  group('mặt trăng', () {
-    test('trăng tròn và trăng non đúng ngày', () {
+  group('moon', () {
+    test('full and new moons fall on the right days', () {
       expect(MoonState.at(DateTime.utc(2026, 12, 24, 1, 28)).phase, _near(0.5));
       final dark = MoonState.at(DateTime.utc(2026, 12, 9, 0, 52));
       expect(dark.lit, lessThan(0.005));
@@ -153,13 +151,11 @@ void main() {
       );
     });
 
-    test('ngày âm lịch', () {
-      // Tết Bính Ngọ, Tết Đinh Mùi, Trung thu 2026.
+    test('lunar calendar dates', () {
       expect(lunarDay(DateTime.utc(2026, 2, 17, 5)), 1);
       expect(lunarDay(DateTime.utc(2027, 2, 6, 5)), 1);
       expect(lunarDay(DateTime.utc(2026, 9, 25, 5)), 15);
       expect(lunarDay(fixedNow), 17);
-      // Mỗi ngày tăng 1, hết tháng thì về mùng 1.
       var before = lunarDay(DateTime.utc(2026, 1, 1, 5));
       for (var i = 1; i < 800; i++) {
         final day = lunarDay(DateTime.utc(2026, 1, 1 + i, 5));
@@ -169,7 +165,7 @@ void main() {
     });
   });
 
-  test('so với mọi năm', () {
+  test('compared with past years', () {
     final climate = Climate.fromOpenMeteo(
       [for (final year in pastYears()) year as Map<String, dynamic>],
       {
@@ -186,10 +182,10 @@ void main() {
     expect(again.rain, climate.rain);
   });
 
-  group('lưới dự báo trên bản đồ', () {
+  group('forecast grid on the map', () {
     const area = GridArea(north: 20, south: 5, west: 175, east: 195);
 
-    test('điểm vượt 180 độ được đưa về đúng kinh độ', () {
+    test('points past 180 degrees wrap to the right longitude', () {
       final points = area.points;
       expect(points, hasLength(165));
       expect(points.first.$1, closeTo(20, 0.001));
@@ -198,7 +194,7 @@ void main() {
       expect(points[10].$2, closeTo(-165, 0.001));
     });
 
-    test('không mưa thì trong suốt, mưa to thì có màu, mép mờ dần', () {
+    test('dry is transparent, heavy rain is coloured, edges fade', () {
       final grid = ForecastGrid.fromOpenMeteo(area, forecastGrid(165));
       final (dry, width, height) = drawGrid(grid, WeatherLayer.rain, 0);
       expect(dry.every((value) => value == 0), isTrue);
@@ -209,15 +205,14 @@ void main() {
     });
   });
 
-  test('đồng hồ máy từng bị chỉnh thì dữ liệu tính là cũ', () {
+  test('data counts as stale after the device clock was changed', () {
     final data = report();
     expect(data.age, lessThan(const Duration(minutes: 1)));
     clock = () => data.fetchedAt.subtract(const Duration(hours: 4));
     expect(data.age, greaterThan(const Duration(days: 1)));
   });
 
-  test('trời mưa thì nền không vẽ trăng', () {
-    // 23 giờ ngày 25/12 trăng đã mọc ở TP. Hồ Chí Minh.
+  test('no moon is drawn on a rainy sky', () {
     clock = () => DateTime.utc(2026, 12, 25, 16);
     expect(SkyScene.of(report(), hcm).moonPhase, isNull);
     expect(
@@ -226,7 +221,9 @@ void main() {
     );
   });
 
-  testWidgets('đủ số liệu bù thì có 10 ngày và các thẻ mới', (tester) async {
+  testWidgets('extra data gives 10 days and the additional cards', (
+    tester,
+  ) async {
     await openApp(
       tester,
       await testApp(user: twoCities, api: FakeOpenWeather(more: true)),
@@ -244,7 +241,7 @@ void main() {
     expect(find.textContaining('OpenWeather và Open-Meteo'), findsOneWidget);
   });
 
-  testWidgets('mở so với mọi năm, đổi qua lượng mưa', (tester) async {
+  testWidgets('open the averages and switch to rainfall', (tester) async {
     await openApp(
       tester,
       await testApp(user: twoCities, api: FakeOpenWeather(more: true)),
@@ -257,9 +254,7 @@ void main() {
     expect(find.textContaining('nhiều hơn mọi năm 30 mm'), findsOneWidget);
   });
 
-  testWidgets('không tải được số liệu nhiều năm thì bấm để thử lại', (
-    tester,
-  ) async {
+  testWidgets('averages that fail to load can be retried', (tester) async {
     final api = FakeOpenWeather();
     await openApp(tester, await testApp(user: twoCities, api: api));
     await _show(tester, find.text('Chưa tải được, bấm để thử lại.'));
@@ -269,7 +264,7 @@ void main() {
     expect(find.text('+3°'), findsOneWidget);
   });
 
-  testWidgets('bảng mặt trăng: kéo thước, bấm ngày, về hiện tại', (
+  testWidgets('moon sheet: drag the ruler, tap a day, return to now', (
     tester,
   ) async {
     await openApp(tester, await testApp(user: twoCities));
@@ -299,7 +294,7 @@ void main() {
     expect(inSheet('8 tháng 1, 17:45'), findsOneWidget);
   });
 
-  testWidgets('đổi loại số liệu ngay trong bảng chi tiết', (tester) async {
+  testWidgets('change metric inside the detail sheet', (tester) async {
     await openApp(
       tester,
       await testApp(user: twoCities, api: FakeOpenWeather(more: true)),
@@ -312,7 +307,7 @@ void main() {
     expect(find.textContaining('Áp suất trung bình 1.0'), findsOneWidget);
   });
 
-  testWidgets('bản đồ: kéo thanh giờ và bấm phát', (tester) async {
+  testWidgets('map: drag the time slider and press play', (tester) async {
     await openApp(
       tester,
       await testApp(user: twoCities, api: FakeOpenWeather(more: true)),
@@ -335,7 +330,7 @@ void main() {
     expect(find.byTooltip('Phát dự báo'), findsOneWidget);
   });
 
-  testWidgets('bản đồ báo khi chưa tải được dự báo', (tester) async {
+  testWidgets('the map says when the forecast could not load', (tester) async {
     await openApp(tester, await testApp(user: twoCities));
     await tester.tap(find.byTooltip('Bản đồ'));
     await tester.pumpAndSettle();
@@ -344,7 +339,9 @@ void main() {
     expect(find.textContaining('Chưa tải được dự báo'), findsOneWidget);
   });
 
-  testWidgets('có hiệu ứng: trang thu vào thẻ rồi nở ra lại', (tester) async {
+  testWidgets('animated: a page shrinks into its card and grows back', (
+    tester,
+  ) async {
     await openApp(
       tester,
       await testApp(user: twoCities, api: FakeOpenWeather(more: true)),

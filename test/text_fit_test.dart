@@ -6,7 +6,6 @@ import 'package:weather_app/src/utils/language.dart';
 
 import 'helpers.dart';
 
-/// Đơn vị có chữ dài nhất, để thử chỗ chật nhất.
 const _wideUnits = AppSettings(
   temp: TempUnit.fahrenheit,
   pressure: PressureUnit.mmhg,
@@ -24,8 +23,8 @@ void main() {
 
   for (final lang in AppLanguage.values) {
     for (final width in const [320.0, 360.0]) {
-      testWidgets('chữ to trên máy ngang ${width.round()}, tiếng ${lang.name}: '
-          'không chữ nào bị cắt hay đè nhau', (tester) async {
+      testWidgets('large text at width ${width.round()} in ${lang.name}: '
+          'nothing is cut off or overlapping', (tester) async {
         final settings = _wideUnits.copyWith(language: lang);
         await openApp(
           tester,
@@ -56,7 +55,7 @@ void main() {
         }
 
         for (var i = 0; i < 9; i++) {
-          check('màn chính, lần cuộn $i');
+          check('home, scroll $i');
           await tester.drag(_list.last, const Offset(0, -300));
           await tester.pumpAndSettle();
         }
@@ -67,20 +66,20 @@ void main() {
           tester.state<ScrollableState>(_list.last).position.jumpTo(0);
           await tester.pumpAndSettle();
           await tap(find.text(tr(vi, en)));
-          check('bảng $vi');
+          check('$en sheet');
           await tap(find.text('30'));
-          check('bảng $vi ngày xa');
+          check('$en sheet, later day');
           await tap(find.byTooltip(tr('Đóng', 'Close')));
         }
         await tap(find.byTooltip(tr('Bản đồ', 'Map')));
         await tester.pump(const Duration(seconds: 1));
         await tester.pumpAndSettle();
-        check('bản đồ');
+        check('map');
         await tap(find.text(tr('Xong', 'Done')));
         await tap(find.byTooltip(tr('Danh sách thành phố', 'City list')));
-        check('danh sách');
+        check('city list');
         await tap(find.byTooltip(tr('Cài đặt', 'Settings')));
-        check('cài đặt');
+        check('settings');
         await tester.pumpWidget(const SizedBox());
       });
     }

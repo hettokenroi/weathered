@@ -1,7 +1,5 @@
 import 'dart:math' as math;
 
-/// Mặt trăng ở một thời điểm, tính theo các số hạng lớn nhất trong sách của
-/// Jean Meeus. Sai số vài phần trăm độ, đủ để giờ mọc lặn đúng tới phút.
 class MoonState {
   const MoonState._({
     required this.time,
@@ -25,15 +23,9 @@ class MoonState {
   }
 
   final DateTime time;
-
-  /// 0 và 1 là trăng non, 0,5 là trăng tròn.
   final double phase;
-
-  /// Phần được chiếu sáng, từ 0 đến 1.
   final double lit;
   final double distanceKm;
-
-  /// Góc nghiêng của phần sáng so với phương ngang, tính bằng radian.
   final double tilt;
   final DateTime nextFull;
 }
@@ -42,7 +34,6 @@ double _rad(double degrees) => degrees * math.pi / 180;
 double _wrap(double value, double size) =>
     value - (value / size).floor() * size;
 
-// Hệ số của D, M, M', F rồi tới biên độ kinh độ và khoảng cách.
 const _longitudeTerms = [
   (0, 0, 1, 0, 6288774, -20905355),
   (2, 0, -1, 0, 1274027, -3699111),
@@ -92,7 +83,6 @@ const _latitudeTerms = [
 class _Position {
   _Position(DateTime time) {
     days = time.millisecondsSinceEpoch / 86400000 + 2440587.5 - 2451545.0;
-    // Giờ thiên văn chạy nhanh hơn đồng hồ khoảng 70 giây.
     final t = (days + 70 / 86400) / 36525;
     final d = _rad(297.8501921 + 445267.1114034 * t);
     final m = _rad(357.5291092 + 35999.0502909 * t);
@@ -145,13 +135,11 @@ class _Position {
     rightAscension = ra;
     declination = dec;
     final (sunRa, sunDec) = equator(sun, 0);
-    // Góc từ hướng Bắc tới giữa mép sáng, ngược chiều kim đồng hồ.
     final limb = math.atan2(
       math.cos(sunDec) * math.sin(sunRa - ra),
       math.sin(sunDec) * math.cos(dec) -
           math.cos(sunDec) * math.sin(dec) * math.cos(sunRa - ra),
     );
-    // Mép sáng nằm bên phải (tây) lúc trăng lên, bên trái lúc trăng xuống.
     tilt = phase <= 0.5
         ? _signed(-limb - math.pi / 2)
         : _signed(-limb + math.pi / 2);
@@ -168,7 +156,6 @@ class _Position {
   late final double rightAscension;
   late final double declination;
 
-  /// Độ cao so với chân trời, đã trừ khúc xạ và thị sai lúc mọc lặn.
   double height(double lat, double lon) {
     final sidereal = _rad(280.46061837 + 360.98564736629 * days + lon);
     final altitude = math.asin(
@@ -192,12 +179,9 @@ DateTime _nextFull(DateTime from) {
   for (var i = 0; i < 4; i++) {
     time = _after(time, (0.5 - _Position(time).phase) * _month);
   }
-  // Vừa qua lúc tròn thì sai số làm phép tính quay lại lần này.
   return time.isAfter(from) ? time : _nextFull(_after(from, 2));
 }
 
-/// Ngày trong tháng âm lịch Việt Nam. Ngày có lúc trăng non, tính theo giờ
-/// Hà Nội, là mùng 1.
 int lunarDay(DateTime time) {
   DateTime dayInHanoi(DateTime time) {
     final local = time.toUtc().add(const Duration(hours: 7));
@@ -205,7 +189,6 @@ int lunarDay(DateTime time) {
   }
 
   final today = dayInHanoi(time);
-  // Tính từ cuối ngày, để ngày trăng non luôn là mùng 1.
   final end = today.add(const Duration(hours: 17) - const Duration(seconds: 1));
   var start = _after(end, -_Position(end).phase * _month);
   for (var i = 0; i < 4; i++) {
@@ -216,8 +199,6 @@ int lunarDay(DateTime time) {
   return today.difference(dayInHanoi(start)).inDays + 1;
 }
 
-/// Trăng mọc và lặn trong khoảng từ [start] đến [end]. Có ngày trăng không
-/// mọc hoặc không lặn, khi đó là null.
 ({DateTime? rise, DateTime? set}) moonTimes(
   DateTime start,
   DateTime end,
@@ -244,6 +225,5 @@ int lunarDay(DateTime time) {
   return (rise: rise, set: set);
 }
 
-/// Trăng có đang ở trên chân trời hay không.
 bool moonIsUp(DateTime time, double lat, double lon) =>
     _Position(time).height(lat, lon) > 0;

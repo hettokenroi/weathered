@@ -46,11 +46,9 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
       _local = index.search(query);
       _online = const [];
       _failed = false;
-      // Chữ quá ngắn thì OpenWeather trả về toàn nơi không liên quan.
       _searching = query.length >= 3;
     });
     if (!_searching) return;
-    // Chờ ngừng gõ rồi mới hỏi OpenWeather, để tìm nơi không có sẵn.
     _wait = Timer(const Duration(milliseconds: 450), () async {
       var found = const <Place>[];
       var failed = false;
@@ -77,7 +75,6 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
     });
   }
 
-  // OpenWeather hay trả về nơi không liên quan khi chữ gõ còn dở.
   static bool _matches(Place place, String query) {
     final words = foldAccents(query).split(RegExp(r'[\s,]+'));
     final name = foldAccents(
@@ -86,7 +83,6 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
     return words.every((word) => word.isEmpty || name.contains(word));
   }
 
-  // Cùng tên mà ở sát nhau, hoặc dòng phụ giống hệt thì coi là một nơi.
   static bool _shown(Place place, List<Place> others) => others.any(
     (other) =>
         foldAccents(other.label) == foldAccents(place.label) &&

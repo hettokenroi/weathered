@@ -7,11 +7,6 @@ import 'package:flutter_map/flutter_map.dart';
 
 import '../theme.dart';
 
-/// Hình đất liền của cả thế giới (Natural Earth, dùng tự do), nằm sẵn trong
-/// app nên nền bản đồ không cần mạng hay khoá API.
-///
-/// Toạ độ trong tệp đã đổi sang Web Mercator ở mức phóng 0, cả thế giới là
-/// một ô vuông 256 đơn vị.
 class LandShapes {
   LandShapes._(this._shapes);
 
@@ -103,7 +98,6 @@ class _LandPainter extends CustomPainter {
       ..style = PaintingStyle.stroke
       ..strokeJoin = StrokeJoin.round
       ..strokeWidth = 1 / scale;
-    // Vẽ thêm bản trái và phải để bản đồ liền mạch qua kinh tuyến 180.
     for (final shift in const [-256.0, 0.0, 256.0]) {
       final view = Rect.fromLTWH(
         origin.dx / scale - shift,

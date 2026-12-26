@@ -15,7 +15,9 @@ void main() {
   setUpAll(loadFonts);
   setUp(() => clock = () => fixedNow);
 
-  testWidgets('lần đầu mở: cho vị trí thì vào thẳng thời tiết', (tester) async {
+  testWidgets('first launch: allowing location opens the weather', (
+    tester,
+  ) async {
     await openApp(tester, await testApp());
     expect(find.text('Xem thời tiết nơi bạn đang\u00A0ở'), findsOneWidget);
     await tester.tap(find.text('Dùng vị trí của tôi'));
@@ -25,7 +27,7 @@ void main() {
     expect(find.text('C:33°  T:24°'), findsOneWidget);
   });
 
-  testWidgets('không cho vị trí thì nói rõ và vẫn chọn được thành phố', (
+  testWidgets('denied location is explained and a city can be picked', (
     tester,
   ) async {
     await openApp(
@@ -53,7 +55,7 @@ void main() {
     expect(find.byTooltip('Danh sách thành phố'), findsOneWidget);
   });
 
-  testWidgets('cuộn xuống thì đầu trang thu gọn và thấy đủ các ô', (
+  testWidgets('scrolling collapses the header and shows every card', (
     tester,
   ) async {
     await openApp(tester, await testApp(user: twoCities));
@@ -79,7 +81,7 @@ void main() {
     expect(find.text('30°  |  Mưa nhẹ'), findsOneWidget);
   });
 
-  testWidgets('mất mạng thì giữ dữ liệu cũ, có mạng thì hết báo', (
+  testWidgets('offline keeps old data and the notice clears once online', (
     tester,
   ) async {
     final api = FakeOpenWeather();
@@ -100,7 +102,7 @@ void main() {
     expect(find.textContaining('Không có mạng'), findsNothing);
   });
 
-  testWidgets('mất mạng ngay lần đầu thì hiện màn lỗi, thử lại được', (
+  testWidgets('offline on first load shows an error that can be retried', (
     tester,
   ) async {
     final api = FakeOpenWeather()..online = false;
@@ -112,7 +114,7 @@ void main() {
     expect(find.text('Dự báo 8 ngày'), findsOneWidget);
   });
 
-  testWidgets('danh sách: mở thành phố, xoá rồi hoàn tác', (tester) async {
+  testWidgets('city list: open, delete and undo', (tester) async {
     await openApp(tester, await testApp(user: twoCities));
     await tester.tap(find.byTooltip('Danh sách thành phố'));
     await tester.pumpAndSettle();
@@ -129,7 +131,7 @@ void main() {
     expect(find.text('Hà Nội'), findsWidgets);
   });
 
-  testWidgets('đổi sang độ F thì mọi nơi đổi theo và vẫn còn sau khi lưu', (
+  testWidgets('switching to Fahrenheit applies everywhere and is saved', (
     tester,
   ) async {
     await openApp(tester, await testApp(user: twoCities));
@@ -153,7 +155,9 @@ void main() {
     expect(find.text('86°'), findsWidgets);
   });
 
-  testWidgets('kết quả tìm từ mạng không lặp lại nơi đã có', (tester) async {
+  testWidgets('online search results do not repeat known places', (
+    tester,
+  ) async {
     await openApp(tester, await testApp());
     await tester.tap(find.text('Tự chọn thành phố'));
     await tester.pumpAndSettle();
@@ -163,7 +167,9 @@ void main() {
     expect(find.text('Đà Nẵng'), findsOneWidget);
   });
 
-  testWidgets('bật báo mưa thì hẹn thông báo, tắt thì huỷ', (tester) async {
+  testWidgets('rain alerts are scheduled when on and cancelled when off', (
+    tester,
+  ) async {
     final notifications = FakeNotifications();
     await openApp(
       tester,
@@ -186,7 +192,7 @@ void main() {
     expect(notifications.planned, isEmpty);
   });
 
-  testWidgets('tạo tài khoản, xem tài khoản rồi xoá', (tester) async {
+  testWidgets('create, view and delete an account', (tester) async {
     final firebase = FakeBackend();
     await openApp(tester, await testApp(user: twoCities, firebase: firebase));
     await tester.tap(find.byTooltip('Danh sách thành phố'));
@@ -218,7 +224,6 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.widgetWithText(FilledButton, 'Tạo tài khoản'));
     await tester.pumpAndSettle();
-    // Về lại màn Cài đặt, thẻ tài khoản đã có email.
     expect(find.text('son@example.com'), findsOneWidget);
     expect(find.text('Đang đồng bộ'), findsOneWidget);
     expect(firebase.saved.keys, ['son@example.com']);
@@ -238,7 +243,7 @@ void main() {
     expect(find.text('Đăng nhập'), findsOneWidget);
   });
 
-  testWidgets('máy mới đăng nhập từ màn đầu thì thấy thành phố đã lưu', (
+  testWidgets('signing in on a new device shows the saved cities', (
     tester,
   ) async {
     final firebase = FakeBackend();
@@ -252,7 +257,9 @@ void main() {
     expect(find.byTooltip('Danh sách thành phố'), findsOneWidget);
   });
 
-  testWidgets('đăng nhập ở màn đầu không làm hai nút xê dịch', (tester) async {
+  testWidgets('signing in from the first screen does not shift the buttons', (
+    tester,
+  ) async {
     await openApp(tester, await testApp(firebase: FakeBackend()));
     final button = find.text('Tự chọn thành phố');
     final before = tester.getCenter(button);
@@ -264,7 +271,7 @@ void main() {
     expect(tester.getCenter(button), before);
   });
 
-  testWidgets('chi tiết nhiệt độ và UV đổi được ngày', (tester) async {
+  testWidgets('temperature and UV details can change day', (tester) async {
     await openApp(tester, await testApp(user: twoCities));
     await tester.tap(find.textContaining('Mưa nhẹ đến 21 giờ'));
     await tester.pumpAndSettle();
@@ -278,27 +285,24 @@ void main() {
     expect(find.text('37°'), findsOneWidget);
   });
 
-  testWidgets('bản đồ đổi được lớp và có nhiệt độ các nơi', (tester) async {
+  testWidgets('the map switches layers and shows temperatures', (tester) async {
     await openApp(tester, await testApp(user: twoCities));
     await tester.tap(find.byTooltip('Bản đồ'));
     await tester.pumpAndSettle(const Duration(seconds: 1));
     expect(find.text('Rất lớn'), findsOneWidget);
     expect(find.text('28°'), findsWidgets);
-    // Thư viện bản đồ mặc định vẽ lưới ô vuông lên mặt biển.
     expect(find.byType(PlaceholderGridLayer), findsNothing);
     await tester.tap(find.text('Mây'));
     await tester.pumpAndSettle();
     expect(find.text('Kín trời'), findsOneWidget);
-    // Bỏ app để đồng hồ giữ nhiệt độ 10 phút dừng theo.
     await tester.pumpWidget(const SizedBox());
   });
 
-  // Tràn khung làm test tự báo lỗi, nên chỉ cần mở qua các màn.
   for (final (name, size, scale) in const [
-    ('máy nhỏ, chữ to', Size(320, 640), 1.3),
-    ('máy rộng', Size(1280, 800), 1.0),
+    ('small phone, large text', Size(320, 640), 1.3),
+    ('wide screen', Size(1280, 800), 1.0),
   ]) {
-    testWidgets('không tràn khung trên $name', (tester) async {
+    testWidgets('nothing overflows on $name', (tester) async {
       await openApp(
         tester,
         await testApp(user: twoCities),

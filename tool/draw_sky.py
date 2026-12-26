@@ -1,8 +1,5 @@
-"""Vẽ ảnh mây và mặt trăng cho nền trời, không lấy ảnh của ai.
+import sys
 
-Chạy ở thư mục gốc của dự án: python tool/tao_anh_troi.py
-Thêm chữ may hoặc trang để chỉ vẽ một ảnh. Cần numpy và Pillow.
-"""
 import numpy as np
 from PIL import Image, ImageFilter
 
@@ -14,7 +11,6 @@ def smooth(a, b, x):
     return t * t * (3 - 2 * t)
 
 
-# ---------- Mây: nhiễu lặp lại được theo cả hai chiều ----------
 def noise(h, w, beta, stretch, low=0):
     fy = np.fft.fftfreq(h)[:, None] * h
     fx = np.fft.rfftfreq(w)[None, :] * w
@@ -54,7 +50,6 @@ def clouds(path):
     Image.fromarray(out).save(path, quality=70, method=6)
 
 
-# ---------- Mặt trăng: các biển trăng đặt đúng chỗ ----------
 def fbm3(p, octaves, scale, seed):
     r = np.random.default_rng(seed)
     total, amp = 0, 1.0
@@ -80,7 +75,7 @@ def unit(lat, lon):
     return np.array([np.cos(la) * np.sin(lo), np.sin(la), np.cos(la) * np.cos(lo)])
 
 
-SEAS = [  # vĩ độ, kinh độ, bán kính (độ), độ tối
+SEAS = [
     (34, -16, 17.5, 1), (27.5, 18, 10.5, 1), (9, 30, 12.5, 1.05), (17, 59, 7.5, 1.05),
     (-6, 52, 10.5, .9), (-15.5, 34.5, 5.5, .9), (-20, -16, 10.5, .85), (-24.5, -38.5, 6.8, 1),
     (-10, -23, 7, .85), (7, -31, 8, .75), (22, -56, 15, .95), (2, -49, 13, .9), (40, -56, 10, .9),
@@ -130,7 +125,6 @@ def moon(path, size=560):
             continue
         t = np.linalg.norm(p[c:d, a:b] - v, axis=-1) / rad
         bowl = np.where(t < 1, (t * t - 1) * 0.55, 0) + 0.34 * np.exp(-((t - 1) / 0.16) ** 2)
-        # Hố trẻ sáng hơn nền, hố già gần như chìm mất.
         albedo[c:d, a:b] += np.exp(-(t / 0.9) ** 4) * r.normal(0, 0.035)
         height[c:d, a:b] += bowl * rad * 0.055 * r.uniform(0.35, 1)
 
@@ -173,9 +167,8 @@ def moon(path, size=560):
     img.save(path, quality=86, method=6)
 
 
-import sys
-
-if 'trang' not in sys.argv:
-    clouds('assets/sky/clouds.webp')
-if 'may' not in sys.argv:
-    moon('assets/sky/moon.webp')
+if __name__ == '__main__':
+    if 'moon' not in sys.argv:
+        clouds('assets/sky/clouds.webp')
+    if 'clouds' not in sys.argv:
+        moon('assets/sky/moon.webp')

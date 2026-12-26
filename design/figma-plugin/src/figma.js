@@ -1,5 +1,4 @@
-// Vẽ bản thiết kế trong design.js thành layer, component, biến màu và kiểu chữ trong Figma.
-const PAGE_LIB = 'Thành phần';
+const PAGE_LIB = 'Components';
 const made = { nodes: [], styles: [], vars: null, page: null };
 const V = {}, STY = {}, ICONS = {}, COMPS = {}, LINKS = [], NODES = {};
 const rgb = (h) => ({ r: parseInt(h.slice(0, 2), 16) / 255, g: parseInt(h.slice(2, 4), 16) / 255, b: parseInt(h.slice(4, 6), 16) / 255 });
@@ -20,7 +19,6 @@ function blur(node, type, radius) {
 }
 const ALIGN = { start: 'MIN', center: 'CENTER', end: 'MAX', between: 'SPACE_BETWEEN' };
 
-// Đặt kích thước theo khung cha. Gọi sau khi node đã nằm trong khung cha.
 function size(node, p, parent) {
   const auto = parent && 'layoutMode' in parent && parent.layoutMode !== 'NONE';
   if (p.abs) {
@@ -50,7 +48,7 @@ async function build(n, parent) {
     await node.setTextStyleIdAsync(STY[n.style].id);
     node.characters = n.text;
     node.fills = paint(p.color || 'text/primary');
-    node.name = p.name || n.text.trim().slice(0, 40) || 'Trống';
+    node.name = p.name || n.text.trim().slice(0, 40) || 'Empty';
     if (p.align) node.textAlignHorizontal = p.align.toUpperCase();
     if (typeof p.w === 'number') { node.textAutoResize = 'HEIGHT'; node.resize(p.w, node.height); }
     else if (p.w === 'fill') node.textAutoResize = 'HEIGHT';
@@ -67,7 +65,7 @@ async function build(n, parent) {
     node = n.k === 'r' ? figma.createRectangle() : figma.createEllipse();
     parent.appendChild(node);
     node.resize(typeof p.w === 'number' ? p.w : 10, typeof p.h === 'number' ? p.h : 10);
-    node.name = p.name || 'Chấm';
+    node.name = p.name || 'Dot';
     node.fills = paint(p.fill);
     if (p.radius) node.cornerRadius = p.radius;
     if (p.stroke) { node.strokes = paint(p.stroke); node.strokeWeight = p.sw || 1; node.strokeAlign = 'OUTSIDE'; }
@@ -76,7 +74,7 @@ async function build(n, parent) {
   } else if (n.k === 's') {
     node = figma.createNodeFromSvg(n.svg);
     node.fills = [];
-    node.name = p.name || 'Hình';
+    node.name = p.name || 'Shape';
     parent.appendChild(node);
     size(node, p, parent);
   } else if (n.k === 'u') {
@@ -87,13 +85,12 @@ async function build(n, parent) {
       if (key === '$fill') { node.fills = paint(n.ov[key]); return; }
       if (key === '$hide') { node.findOne((x) => x.name === n.ov[key]).visible = false; return; }
       const child = node.findOne((x) => x.name === key && (x.type === 'TEXT' || x.type === 'INSTANCE'));
-      if (!child) throw new Error('Không thấy "' + key + '" trong ' + n.comp);
+      if (!child) throw new Error('Cannot find "' + key + '" in ' + n.comp);
       if (child.type === 'TEXT') child.characters = n.ov[key];
       else child.swapComponent(ICONS[n.ov[key]]);
     });
     size(node, p, parent);
   }
-  // Liên kết nằm trong component thì gắn vào từng bản đặt trên màn hình, vì Figma chỉ nối được trong cùng một trang
   if (n.k === 'u') innerLinks(COMP[n.comp].c).forEach((l) => { const c = node.findOne((x) => x.name === l[0]); if (c) LINKS.push([c, l[1]]); });
   if (p.to && !inLibrary) LINKS.push([node, p.to]);
   return node;
@@ -102,7 +99,7 @@ async function build(n, parent) {
 async function buildFrame(n, parent, f) {
   const p = n.p, num = (v) => typeof v === 'number';
   if (parent) parent.appendChild(f);
-  f.name = p.name || 'Khung';
+  f.name = p.name || 'Frame';
   f.fills = paint(p.fill);
   f.clipsContent = !!p.clip;
   if (p.radius) f.cornerRadius = p.radius;
@@ -139,11 +136,11 @@ async function board(name, x, y, w) {
 async function run() {
   const page = figma.currentPage;
   if (figma.root.children.some((q) => q.name === PAGE_LIB) || page.children.length > 0) {
-    return 'Trang này đã có nội dung. Hãy mở một file trống rồi chạy lại.';
+    return 'This page already has content. Open an empty file and run again.';
   }
   await Promise.all(Object.keys(TS).map((k) => figma.loadFontAsync({ family: 'Inter', style: TS[k][0] })));
 
-  const col = figma.variables.createVariableCollection('Màu');
+  const col = figma.variables.createVariableCollection('Colors');
   made.vars = col;
   Object.keys(TOK).forEach((k) => {
     const v = figma.variables.createVariable(k, col, 'COLOR');
@@ -162,10 +159,10 @@ async function run() {
   made.page = figma.createPage();
   made.page.name = PAGE_LIB;
   await figma.setCurrentPageAsync(made.page);
-  const b1 = await board('Icon thời tiết', 0, 0, 900), b2 = await board('Icon giao diện', 0, 140, 900), b3 = await board('Khối giao diện', 0, 380, 900);
+  const b1 = await board('Weather icons', 0, 0, 900), b2 = await board('Interface icons', 0, 140, 900), b3 = await board('Interface blocks', 0, 380, 900);
   Object.keys(WX).concat(Object.keys(UI)).forEach((k) => {
     const c = figma.createComponentFromNode(figma.createNodeFromSvg(iconSvg(k)));
-    c.fills = []; c.name = (isWx(k) ? 'Thời tiết/' : 'Icon/') + k;
+    c.fills = []; c.name = (isWx(k) ? 'Weather/' : 'Icon/') + k;
     if (!isWx(k)) recolor(c, 'text/primary');
     (isWx(k) ? b1 : b2).appendChild(c);
     ICONS[k] = c;
@@ -178,7 +175,7 @@ async function run() {
   }
 
   await figma.setCurrentPageAsync(page);
-  page.name = 'Màn hình';
+  page.name = 'Screens';
   inLibrary = false;
   made.oldName = [page, oldName];
   page.backgrounds = [{ type: 'SOLID', color: rgb('E9ECF2') }];
@@ -189,22 +186,20 @@ async function run() {
     s.x = at[0]; s.y = at[1];
     NODES[s.name] = s;
   }
-  // Nối các màn hình để bấm thử được ở chế độ Present
   let linked = 0; const missed = [];
   for (const l of LINKS) {
     const dest = NODES[l[1]];
-    if (!dest) throw new Error('Không thấy màn hình ' + l[1]);
+    if (!dest) throw new Error('Cannot find screen ' + l[1]);
     if (topFrame(l[0]) === dest) continue;
     try { await l[0].setReactionsAsync([{ trigger: { type: 'ON_CLICK' }, actions: [{ type: 'NODE', destinationId: dest.id, navigation: 'NAVIGATE', transition: { type: 'DISSOLVE', easing: { type: 'EASE_OUT' }, duration: 0.25 }, preserveScrollPosition: false }] }]); linked++; }
     catch (e) { missed.push(l[0].name + ' → ' + l[1]); }
   }
-  page.flowStartingPoints = [{ nodeId: NODES[START].id, name: 'Dùng thử app' }];
+  page.flowStartingPoints = [{ nodeId: NODES[START].id, name: 'Try the app' }];
   figma.viewport.scrollAndZoomIntoView(made.nodes);
-  return 'Xong: ' + list.length + ' màn hình, ' + (Object.keys(ICONS).length + Object.keys(COMPS).length) + ' thành phần, ' + linked + ' chỗ bấm được.' + (missed.length ? ' Chưa nối được: ' + missed.join(', ') : '');
+  return 'Done: ' + list.length + ' screens, ' + (Object.keys(ICONS).length + Object.keys(COMPS).length) + ' components, ' + linked + ' tappable spots.' + (missed.length ? ' Not linked: ' + missed.join(', ') : '');
 }
 
 run().then((m) => figma.closePlugin(m)).catch(async (e) => {
-  // Lỗi giữa chừng thì gỡ sạch những gì plugin vừa tạo
   try {
     made.nodes.forEach((n) => { if (!n.removed) n.remove(); });
     if (made.oldName) { await figma.setCurrentPageAsync(made.oldName[0]); made.oldName[0].children.slice().forEach((n) => n.remove()); made.oldName[0].name = made.oldName[1]; }
@@ -214,5 +209,5 @@ run().then((m) => figma.closePlugin(m)).catch(async (e) => {
     if (made.vars) made.vars.remove();
   } catch (x) { console.error(x); }
   console.error(e);
-  figma.closePlugin('Lỗi: ' + (e && e.message ? e.message : e));
+  figma.closePlugin('Error: ' + (e && e.message ? e.message : e));
 });

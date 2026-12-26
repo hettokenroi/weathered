@@ -1,19 +1,14 @@
 import 'package:flutter/rendering.dart';
 import 'package:material_ui/material_ui.dart';
 
-/// Nhanh lúc đầu, chậm dần rồi dừng êm, dùng cho các chuyển động nhỏ.
 const smoothOut = Cubic(0.22, 0.9, 0.24, 1);
-
-/// Cho cả màn hình phóng ra thu vào: lướt đều hơn để mắt kịp theo.
 const bigMove = Cubic(0.32, 0.72, 0, 1);
 
-/// Bằng 0 khi người dùng chọn giảm hiệu ứng trong máy.
 Duration motion(BuildContext context, int milliseconds) =>
     MediaQuery.disableAnimationsOf(context)
     ? Duration.zero
     : Duration(milliseconds: milliseconds);
 
-/// Bấm vào thì hơi thu nhỏ lại, giống thẻ trên iPhone.
 class Pressable extends StatefulWidget {
   const Pressable({
     super.key,
@@ -58,7 +53,6 @@ class _PressableState extends State<Pressable> {
   }
 }
 
-/// Chạy một lần từ 0 đến 1 khi widget cuộn tới chỗ nhìn thấy.
 class Reveal extends StatefulWidget {
   const Reveal({
     super.key,
@@ -69,8 +63,6 @@ class Reveal extends StatefulWidget {
 
   final Widget Function(BuildContext context, double t) builder;
   final int milliseconds;
-
-  /// Phần đầu đứng yên, từ 0 đến 1, để nhiều dòng chạy lệch nhau.
   final double delay;
 
   @override
@@ -104,7 +96,6 @@ class _RevealState extends State<Reveal> with SingleTickerProviderStateMixin {
     _checkSoon();
   }
 
-  // Lúc nhận tin cuộn thì trang chưa dời chỗ, phải chờ hết khung hình.
   void _checkSoon() {
     if (_waiting) return;
     _waiting = true;
@@ -143,7 +134,6 @@ class _RevealState extends State<Reveal> with SingleTickerProviderStateMixin {
   );
 }
 
-/// Khối xám nhấp nháy nhẹ, giữ chỗ trong lúc chờ số liệu.
 class Skeleton extends StatefulWidget {
   const Skeleton({super.key, this.width, required this.height});
   final double? width;

@@ -4,19 +4,7 @@ import 'package:flutter/foundation.dart';
 import 'package:geolocator/geolocator.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
-enum LocationProblem {
-  /// Người dùng chưa cho phép.
-  denied,
-
-  /// Đã từ chối hẳn, chỉ mở lại được trong cài đặt của máy.
-  blocked,
-
-  /// Máy đang tắt định vị.
-  off,
-
-  /// Cho phép rồi nhưng máy không trả về vị trí.
-  unavailable,
-}
+enum LocationProblem { denied, blocked, off, unavailable }
 
 class LocationFailure implements Exception {
   const LocationFailure(this.problem);
@@ -29,13 +17,8 @@ class LocationService {
   static const _declinedKey = 'google_location_declined';
   final SharedPreferences _prefs;
 
-  /// Vị trí gần đúng, làm tròn khoảng 1 km vì dự báo không cần hơn.
-  ///
-  /// [ask] là false khi app tự cập nhật, lúc đó không hiện hộp xin quyền.
   Future<(double, double)> locate({bool ask = true}) async {
     if (!kIsWeb) await _ensureAllowed(ask);
-    // Đã từ chối dịch vụ vị trí của Google thì dùng vị trí gần nhất của máy,
-    // không hỏi lại mỗi lần mở app.
     if (!kIsWeb && (_prefs.getBool(_declinedKey) ?? false)) {
       final last = await Geolocator.getLastKnownPosition();
       if (last != null) return _round(last);

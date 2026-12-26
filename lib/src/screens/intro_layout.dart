@@ -4,7 +4,6 @@ import '../theme.dart';
 import '../widgets/icons.dart';
 import '../widgets/sky.dart';
 
-/// Khung của màn xin quyền vị trí và màn đăng nhập.
 class IntroLayout extends StatelessWidget {
   const IntroLayout({
     super.key,

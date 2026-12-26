@@ -5,8 +5,6 @@ import 'package:flutter/services.dart';
 import 'user_data.dart';
 import 'vietnam.dart';
 
-/// Danh sách thành phố có sẵn trong app (Natural Earth, dùng tự do), xếp từ
-/// đông dân nhất. Nhờ nó mà gõ vài chữ là có gợi ý ngay, kể cả khi mất mạng.
 class PlaceIndex {
   PlaceIndex._(this.countries, this._entries);
 
@@ -35,10 +33,8 @@ class PlaceIndex {
   final Map<String, String> countries;
   final List<_Entry> _entries;
 
-  /// Các thành phố, từ đông dân đến ít dân.
   Iterable<Place> get places => _entries.map((entry) => entry.place);
 
-  /// Tìm theo đầu chữ, không cần dấu. Thành phố Việt Nam lên trước.
   List<Place> search(String query, {int limit = 8}) {
     final text = foldAccents(query).trim();
     if (text.isEmpty) return const [];
@@ -63,8 +59,6 @@ class _Entry {
       }.where((name) => name.isNotEmpty).toList();
 
   final Place place;
-
-  /// Tên tiếng Việt, tiếng Anh và tên khác, đều đã bỏ dấu.
   final List<String> names;
   final bool isVietnam;
 }

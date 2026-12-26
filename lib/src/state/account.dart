@@ -10,7 +10,6 @@ import '../data/firebase_backend.dart';
 import '../data/user_data.dart';
 import 'providers.dart';
 
-/// null khi app chưa gắn Firebase. Kết nối chạy nền, không chặn lúc mở app.
 final backendProvider = FutureProvider<Backend?>((ref) => connectFirebase());
 
 final accountProvider = StreamProvider<Account?>((ref) async* {
@@ -22,10 +21,8 @@ final accountProvider = StreamProvider<Account?>((ref) async* {
   }
 });
 
-/// true khi lần đồng bộ gần nhất bị lỗi.
 final syncFailedProvider = StateProvider<bool>((ref) => false);
 
-/// Giữ thành phố và đơn vị khớp với tài khoản trong lúc đăng nhập.
 final cloudSyncProvider = Provider<void>((ref) {
   final backend = ref.watch(backendProvider).valueOrNull;
   final uid = ref.watch(accountProvider.select((it) => it.valueOrNull?.uid));
@@ -40,10 +37,7 @@ final cloudSyncProvider = Provider<void>((ref) {
   unawaited(sync.start());
 });
 
-/// Tài khoản đã nhập chung dữ liệu với máy này, bỏ khi đăng xuất.
 const _joinedKey = 'cloud_joined';
-
-/// Tài khoản dùng gần nhất trên máy này, giữ cả sau khi đăng xuất.
 const _lastKey = 'cloud_last';
 
 class _CloudSync {
@@ -57,10 +51,8 @@ class _CloudSync {
   bool _starting = false;
   bool _stopped = false;
 
-  /// Thành phố đúng như đang nằm trên máy chủ, null khi chưa nhập chung xong.
   CloudData? _saved;
 
-  /// Dữ liệu trên máy ở lần khớp gần nhất.
   CloudData _applied = const {};
 
   SharedPreferences get _prefs => _ref.read(prefsProvider);
@@ -70,7 +62,6 @@ class _CloudSync {
     _starting = true;
     try {
       if (_prefs.getString(_joinedKey) == _uid) {
-        // Lần mở trước đã khớp, nên sửa được ngay mà không chờ máy chủ.
         _saved = _applied = toCloud(_ref.read(userProvider));
       } else {
         await _join();
@@ -86,7 +77,6 @@ class _CloudSync {
             },
           );
     } catch (error) {
-      // Thường là mất mạng, có mạng lại thì start() được gọi lần nữa.
       _fail(error);
     } finally {
       _starting = false;
@@ -96,7 +86,6 @@ class _CloudSync {
   Future<void> _join() async {
     final cloud = await _cloud.load(_uid);
     if (_stopped) return;
-    // Danh sách trên máy là của tài khoản khác thì không trộn vào.
     final last = _prefs.getString(_lastKey);
     final before = _ref.read(userProvider);
     final user = joinCloud(
@@ -124,7 +113,6 @@ class _CloudSync {
     _ref.read(syncFailedProvider.notifier).state = false;
   }
 
-  /// Gửi những gì người dùng vừa đổi trên máy này.
   void push(UserData user) {
     final saved = _saved;
     if (saved == null || _stopped) return;
@@ -135,12 +123,11 @@ class _CloudSync {
       ...cloudChanges({'places': saved['places']}, {'places': next['places']}),
     };
     _saved = _applied = next;
-    // Mất mạng thì Firestore tự giữ lại rồi gửi sau, nên không chờ ở đây.
     unawaited(_cloud.save(_uid, changes).catchError(_fail));
   }
 
   void _fail(Object error) {
-    debugPrint('Đồng bộ: $error');
+    debugPrint('Sync: $error');
     if (!_stopped) _ref.read(syncFailedProvider.notifier).state = true;
   }
 
@@ -158,13 +145,11 @@ class AccountActions {
 
   Backend get _backend => _ref.read(backendProvider).requireValue!;
 
-  /// Đăng xuất. Thành phố vẫn còn trên máy.
   Future<void> signOut() async {
     await _backend.accounts.signOut();
     await _ref.read(prefsProvider).remove(_joinedKey);
   }
 
-  /// Xoá tài khoản và dữ liệu trên máy chủ. Trả về false nếu người dùng tự huỷ.
   Future<bool> delete(Account account, {String? password}) async {
     final accounts = _backend.accounts;
     if (!await accounts.confirmIdentity(password: password)) return false;
@@ -175,7 +160,6 @@ class AccountActions {
           .timeout(const Duration(seconds: 15));
       await accounts.delete();
     } catch (_) {
-      // Tài khoản vẫn còn thì gửi lại dữ liệu từ máy này lên.
       await prefs.remove(_joinedKey);
       _ref.invalidate(cloudSyncProvider);
       throw const AccountFailure(AccountProblem.other);

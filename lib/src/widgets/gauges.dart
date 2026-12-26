@@ -18,7 +18,6 @@ Paint _stroke(Color color, double width) => Paint()
 
 const _faint = Color(0x6BFFFFFF);
 
-/// Thang màu có chấm chỉ mức hiện tại, [value] từ 0 đến 1.
 class LevelBar extends StatelessWidget {
   const LevelBar(this.value, {super.key});
   final double value;
@@ -65,7 +64,6 @@ void _dot(Canvas canvas, Offset at, double radius, double outline) {
   );
 }
 
-/// Khoảng nhiệt độ của một ngày trong khoảng của cả tuần.
 class TemperatureRange extends StatelessWidget {
   const TemperatureRange({
     super.key,
@@ -100,8 +98,6 @@ class TemperatureRange extends StatelessWidget {
 class _RangePainter extends CustomPainter {
   const _RangePainter(this.data, this.t);
   final TemperatureRange data;
-
-  /// Thanh mọc dần từ giữa ra hai đầu, từ 0 đến 1.
   final double t;
 
   @override
@@ -148,7 +144,6 @@ class _RangePainter extends CustomPainter {
       old.data.weekMax != data.weekMax;
 }
 
-/// Đường đi của mặt trời trong ngày.
 class SunArc extends StatelessWidget {
   const SunArc({
     super.key,
@@ -196,7 +191,6 @@ class _SunPainter extends CustomPainter {
           : path.lineTo(point.dx, point.dy);
     }
     canvas.drawPath(path, _stroke(const Color(0x73FFFFFF), 3));
-    // Đường chân trời cắt đúng lúc mọc và lúc lặn.
     final horizon = at(sunrise).dy;
     canvas.drawLine(
       Offset(0, horizon),
@@ -225,7 +219,6 @@ class Compass extends StatelessWidget {
     required this.unit,
   });
 
-  /// Hướng gió thổi tới, 0 là từ hướng Bắc.
   final double degrees;
   final int value;
   final String unit;
@@ -291,7 +284,6 @@ class _CompassPainter extends CustomPainter {
         tick,
       );
     }
-    // Mũi tên chỉ hướng gió thổi đi.
     canvas.save();
     canvas.translate(center.dx, center.dy);
     canvas.rotate((degrees + 90) * math.pi / 180);
@@ -327,8 +319,6 @@ class PressureDial extends StatelessWidget {
   final double hpa;
   final String value;
   final String unit;
-
-  /// Xem [pressureTrend], null khi chưa đủ số liệu.
   final int? trend;
 
   @override
@@ -379,7 +369,6 @@ class PressureDial extends StatelessWidget {
         milliseconds: 1200,
         builder: (context, t) => CustomPaint(
           painter: _PressurePainter(970 + (hpa - 970) * t),
-          // Vòng tròn không lớn thêm được, phóng chữ thì chữ đè lên nhau.
           child: MediaQuery.withNoTextScaling(child: child),
         ),
       ),
@@ -394,7 +383,6 @@ class _PressurePainter extends CustomPainter {
   @override
   void paint(Canvas canvas, Size size) {
     const center = Offset(59, 52);
-    // Áp suất thường gặp từ 970 đến 1050 hPa, 1010 nằm chính giữa.
     final mark = ((hpa - 970) / 80).clamp(0, 1) * 30;
     for (var i = 0; i <= 30; i++) {
       if ((i - mark).abs() < 0.8) continue;
@@ -417,7 +405,6 @@ class _PressurePainter extends CustomPainter {
   bool shouldRepaint(_PressurePainter old) => old.hpa != hpa;
 }
 
-/// Các nhãn dùng chung cho thẻ mặt trời.
 ({String title, String value, String note, bool isSunrise}) sunTexts(
   WeatherReport report,
 ) {

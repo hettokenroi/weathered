@@ -17,7 +17,6 @@ import '../widgets/icons.dart';
 import '../widgets/motion.dart';
 import '../widgets/sheet.dart';
 
-/// Ngày hôm nay so với cùng thời gian của 10 năm trước.
 class AveragesSheet extends ConsumerStatefulWidget {
   const AveragesSheet({
     super.key,
@@ -82,7 +81,7 @@ class _AveragesSheetState extends ConsumerState<AveragesSheet> {
                 duration: motion(context, 320),
                 child: climate.when(
                   data: (climate) => KeyedSubtree(
-                    key: const ValueKey('số liệu'),
+                    key: const ValueKey('data'),
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.stretch,
                       children: _rain
@@ -126,7 +125,6 @@ class _AveragesSheetState extends ConsumerState<AveragesSheet> {
       for (final point in points)
         DayPoint(point.hour, units.tempValue(point.value)),
     ];
-    // Thêm mốc 24 giờ để vùng mờ chạm mép phải.
     List<DayPoint> band(List<double> hours) => shown([
       for (var hour = 0; hour <= 24; hour++)
         DayPoint(hour.toDouble(), hours[hour % 24]),
@@ -160,7 +158,7 @@ class _AveragesSheetState extends ConsumerState<AveragesSheet> {
       ),
       const SizedBox(height: 16),
       DayChart(
-        key: const ValueKey('nhiệt độ'),
+        key: const ValueKey('temperature'),
         points: points,
         bandLow: low,
         bandHigh: high,
@@ -227,7 +225,7 @@ class _AveragesSheetState extends ConsumerState<AveragesSheet> {
       ),
       const SizedBox(height: 16),
       DayChart(
-        key: const ValueKey('mưa'),
+        key: const ValueKey('rain'),
         points: points,
         second: usual,
         ticks: niceTicks(0, top),
@@ -278,7 +276,6 @@ class _AveragesSheetState extends ConsumerState<AveragesSheet> {
   );
 }
 
-/// "+4°" hoặc "-2°" so với mức cao nhất trung bình.
 String warmerBy(Climate climate, DayForecast today, Units units) {
   final difference =
       units.tempValue(today.max).round() -

@@ -21,7 +21,6 @@ class SignInScreen extends ConsumerStatefulWidget {
 class _SignInScreenState extends ConsumerState<SignInScreen> {
   bool _busy = false;
 
-  /// Báo rồi trả về false nếu bản này chưa dùng được tài khoản.
   bool _ready() {
     final backend = ref.read(backendProvider);
     if (backend.valueOrNull != null) return true;
@@ -67,7 +66,6 @@ class _SignInScreenState extends ConsumerState<SignInScreen> {
 
   @override
   Widget build(BuildContext context) {
-    // Bắt đầu kết nối ngay khi mở màn này, nếu trước đó chưa được.
     ref.watch(backendProvider);
     return IntroLayout(
       look: SkyLook.night,

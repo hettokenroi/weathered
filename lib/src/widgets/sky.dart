@@ -9,7 +9,6 @@ import '../data/weather_models.dart';
 import '../utils/moon.dart';
 import 'moon_view.dart';
 
-/// Các kiểu nền trời trong bản thiết kế.
 enum SkyLook {
   sunny([Color(0xFF1B5DAE), Color(0xFF3581CE), Color(0xFF5B9FDD)]),
   cloudy([Color(0xFF3A506E), Color(0xFF506A8B), Color(0xFF6A86A6)]),
@@ -35,7 +34,6 @@ enum SkyLook {
     var dark = report.condition.isNight;
     var glow = false;
     if (sunrise != null && sunset != null && sameDate(day.date, now)) {
-      // Trời còn sáng một lúc trước khi mặt trời mọc và sau khi lặn.
       dark =
           now.isBefore(sunrise.subtract(const Duration(minutes: 30))) ||
           now.isAfter(sunset.add(const Duration(minutes: 40)));
@@ -60,19 +58,15 @@ enum SkyLook {
       a.year == b.year && a.month == b.month && a.day == b.day;
 }
 
-/// Những gì cần để vẽ bầu trời của một nơi.
 @immutable
 class SkyScene {
   const SkyScene(this.look, {this.kind, this.moonPhase, this.moonTilt = 0});
-
-  /// Nền lúc chưa có số liệu.
   static const waiting = SkyScene(SkyLook.cloudyNight);
 
   factory SkyScene.of(WeatherReport report, Place place) {
     final look = SkyLook.of(report);
     final dark = look == SkyLook.night || look == SkyLook.cloudyNight;
     final now = clock();
-    // Trời mưa, tuyết hay sương thì không thấy trăng.
     final open = switch (report.condition.kind) {
       SkyKind.clear || SkyKind.partly || SkyKind.cloudy => true,
       _ => false,
@@ -84,7 +78,6 @@ class SkyScene {
     return SkyScene(
       look,
       kind: report.condition.kind,
-      // Đổi mỗi phút thì nền phải vẽ lại, nên chỉ lấy hai số lẻ.
       moonPhase: (moon.phase * 100).round() / 100,
       moonTilt: (moon.tilt * 10).round() / 10,
     );
@@ -92,8 +85,6 @@ class SkyScene {
 
   final SkyLook look;
   final SkyKind? kind;
-
-  /// Null khi trăng chưa mọc hoặc trời còn sáng.
   final double? moonPhase;
   final double moonTilt;
 
@@ -109,8 +100,6 @@ class SkyScene {
   int get hashCode => Object.hash(look, kind, moonPhase, moonTilt);
 }
 
-/// Mỗi trang đã cuộn xa tới đâu, từ 0 đến 1. Cuộn xuống thì mặt trời và trăng
-/// mờ đi, để chữ trong thẻ phía trước dễ đọc.
 class SkyScroll extends ChangeNotifier {
   final _pages = <String, double>{};
 
@@ -122,11 +111,9 @@ class SkyScroll extends ChangeNotifier {
     notifyListeners();
   }
 
-  /// Trang đã đóng, lần sau mở lại là ở đầu trang.
   void forget(Place place) => _pages.remove(place.key);
 }
 
-/// Cho biết phía sau đã có sẵn bầu trời, trang không cần vẽ thêm.
 class SharedSky extends InheritedWidget {
   const SharedSky({super.key, required this.scroll, required super.child});
   final SkyScroll scroll;
@@ -138,7 +125,6 @@ class SharedSky extends InheritedWidget {
   bool updateShouldNotify(SharedSky old) => false;
 }
 
-/// Bầu trời của một trang. Trang nằm trong [SharedSky] thì để trống.
 class PageSky extends StatelessWidget {
   const PageSky(this.scene, {super.key, this.scroll, this.place});
   final SkyScene scene;
@@ -151,7 +137,6 @@ class PageSky extends StatelessWidget {
       : SkyBackground(scene, scroll: scroll, place: place);
 }
 
-/// Bầu trời có mây trôi, sao nhấp nháy, trăng, mưa, tuyết và chớp.
 class SkyBackground extends StatefulWidget {
   const SkyBackground(
     this.scene, {
@@ -162,12 +147,8 @@ class SkyBackground extends StatefulWidget {
   });
 
   final SkyScene scene;
-
-  /// Kèm [place] để biết trang của nơi đó đã cuộn tới đâu.
   final SkyScroll? scroll;
   final Place? place;
-
-  /// Dùng cho thẻ nhỏ: mây nhỏ hơn, không vẽ mặt trời và trăng.
   final bool compact;
 
   @override
@@ -176,7 +157,6 @@ class SkyBackground extends StatefulWidget {
 
 class _SkyBackgroundState extends State<SkyBackground>
     with SingleTickerProviderStateMixin {
-  // Lấy giờ chung của app, để mây ở hai màn khớp nhau lúc chuyển cảnh.
   final _seconds = ValueNotifier<double>(40);
   late final Ticker _ticker = createTicker((_) {
     final now =
@@ -186,14 +166,12 @@ class _SkyBackgroundState extends State<SkyBackground>
       SkyKind.rain || SkyKind.storm || SkyKind.snow => true,
       _ => false,
     };
-    // Mây và sao trôi chậm, 30 hình một giây là đủ và đỡ tốn pin.
     if (falling || (now - _seconds.value).abs() > 0.03) _seconds.value = now;
   });
 
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
-    // Đứng yên khi người dùng chọn giảm hiệu ứng trong máy.
     final still = MediaQuery.disableAnimationsOf(context);
     if (still && _ticker.isActive) _ticker.stop();
     if (!still && !_ticker.isActive) _ticker.start();
@@ -281,7 +259,6 @@ class _SkyMoon extends StatelessWidget {
   );
 }
 
-/// Phần đứng yên: quầng sáng và mặt trời.
 class _GlowPainter extends CustomPainter {
   _GlowPainter(this.look, this.compact, this.scroll, this.place)
     : super(repaint: scroll);
@@ -292,9 +269,7 @@ class _GlowPainter extends CustomPainter {
 
   @override
   void paint(Canvas canvas, Size size) {
-    // Bản thiết kế rộng 393, cao 852.
     void glow(double x, double y, double w, double h, Color color) {
-      // Dời theo tâm để màn hình rộng không bị lệch sang trái.
       final scaled = Rect.fromCenter(
         center: Offset((x + w / 2) * size.width / 393, y + h / 2),
         width: w * 1.5,
@@ -355,7 +330,6 @@ class _GlowPainter extends CustomPainter {
       old.look != look || old.compact != compact || old.place != place;
 }
 
-/// Phần sau mặt trăng: sao, sao băng, nắng toả nhẹ.
 class _FarPainter extends CustomPainter {
   _FarPainter(this.seconds, this.look, this.compact, this.scroll, this.place)
     : super(repaint: seconds);
@@ -385,7 +359,6 @@ class _FarPainter extends CustomPainter {
       final radius = 0.6 + random.nextDouble() * 0.9;
       final light = 0.35 + random.nextDouble() * 0.5;
       final speed = 0.6 + random.nextDouble() * 1.8;
-      // Sao gần chân trời mờ dần để không lẫn với chữ trong thẻ.
       final low = compact ? 1.0 : 1 - at.dy / height * 0.7;
       final twinkle = 0.72 + 0.28 * math.sin(seconds.value * speed + i * 2.4);
       paint.color = Colors.white.withValues(alpha: light * low * twinkle);
@@ -443,7 +416,6 @@ class _FarPainter extends CustomPainter {
       old.look != look || old.compact != compact || old.place != place;
 }
 
-/// Phần trước mặt trăng: mây trôi, chớp, mưa và tuyết.
 class _NearPainter extends CustomPainter {
   _NearPainter(this.seconds, this.scene, this.compact)
     : super(repaint: Listenable.merge([seconds, SkyArt.instance]));
@@ -488,7 +460,6 @@ class _NearPainter extends CustomPainter {
       final shift = (seconds.value * speed) % width - width;
       Color fade(double light) =>
           color.withValues(alpha: color.a * amount * part * light);
-      // Mây tan dần về phía dưới để chữ trong các thẻ dễ đọc.
       final bands = compact
           ? const [(0.0, 1.0), (1.0, 1.0)]
           : const [(0.0, 1.0), (0.2, 1.0), (0.5, 0.65), (1.0, 0.25)];
@@ -496,7 +467,6 @@ class _NearPainter extends CustomPainter {
         for (final (part, _) in bands)
           for (final x in [0.0, size.width]) Offset(x, size.height * part),
       ];
-      // Tô mây và làm mờ trong một lượt, nhẹ máy hơn phủ thêm một lớp.
       final vertices = ui.Vertices(
         VertexMode.triangleStrip,
         corners,
@@ -512,14 +482,12 @@ class _NearPainter extends CustomPainter {
     }
 
     if (compact) return layer(560, 5, -90, 0.9);
-    // Màn rộng thì mây to theo, không lặp lại quá nhiều lần.
     final wide = math.max(1.0, size.width / 700);
     layer(860 * wide, 5, -120, 0.75);
     layer(1340 * wide, 10, 40, 0.8);
   }
 
   void _lightning(Canvas canvas, Size size) {
-    // Chớp nhẹ và thưa, để không gây khó chịu cho người nhạy với ánh sáng.
     const every = 7.0;
     final turn = (seconds.value / every).floor();
     final start = math.Random(turn).nextDouble() * (every - 1);
@@ -577,12 +545,10 @@ class _NearPainter extends CustomPainter {
       final depth = random.nextDouble();
       final y = (start + seconds.value * (420 + depth * 260)) % height - 20;
       final length = 10 + depth * 10;
-      // Mưa nhạt dần xuống dưới để không rối chữ trong các thẻ.
       final fade = compact
           ? 0.8
           : 1 - 0.75 * ((y / size.height - 0.12) / 0.25).clamp(0, 1);
       paint.color = _rainColor.withValues(alpha: _rainColor.a * fade);
-      // Hạt mưa nghiêng theo gió nên lệch dần sang trái khi rơi.
       final dx = x - (y / height) * 60 + 30;
       canvas.drawLine(
         Offset(dx, y),

@@ -6,7 +6,6 @@ import '../data/user_data.dart';
 import '../data/weather_models.dart';
 import 'language.dart';
 
-/// Đổi số liệu sang đơn vị người dùng chọn và viết theo tiếng đang dùng.
 class Units {
   const Units(this.settings);
 
@@ -36,7 +35,6 @@ class Units {
 
   static String whole(double value) => _format('#,##0', value);
 
-  /// Số nhỏ thì giữ phần lẻ, từ 10 trở lên thì làm tròn.
   static String short(double value) =>
       _format(value.abs() >= 10 ? '#,##0' : '0.##', value);
 
@@ -72,14 +70,22 @@ String shortWeekday(DateTime date) => tr(
 );
 
 const _months = [
-  'January', 'February', 'March', 'April', 'May', 'June', //
-  'July', 'August', 'September', 'October', 'November', 'December',
+  'January',
+  'February',
+  'March',
+  'April',
+  'May',
+  'June',
+  'July',
+  'August',
+  'September',
+  'October',
+  'November',
+  'December',
 ];
 
-/// "8 giờ" hoặc "08:00".
 String hourText(int hour) => tr('$hour giờ', '${'$hour'.padLeft(2, '0')}:00');
 
-/// "C:31°  T:24°" hoặc "H:31°  L:24°".
 String highLow(Units units, DayForecast day) {
   final high = units.temp(day.max), low = units.temp(day.min);
   return tr('C:$high  T:$low', 'H:$high  L:$low');
@@ -103,11 +109,9 @@ String _hourPhrase(DateTime time, DateTime now) {
   return tr(time.hour < 11 ? '$hour sáng mai' : '$hour mai', '$hour tomorrow');
 }
 
-// Mây ít và nắng coi như cùng một kiểu trời, để câu tóm tắt không vụn.
 SkyKind _group(Condition condition) =>
     condition.kind == SkyKind.partly ? SkyKind.clear : condition.kind;
 
-/// Một hai câu nói trời sắp tới thế nào, đặt trên dải theo giờ.
 String summary(WeatherReport report, Units units) {
   final now = report.now;
   final hours = report.upcomingHours.take(25).toList();
@@ -117,7 +121,6 @@ String summary(WeatherReport report, Units units) {
   HourForecast? change;
   for (var i = 1; i < hours.length; i++) {
     final next = i + 1 < hours.length ? hours[i + 1] : hours[i];
-    // Phải đổi ít nhất 2 giờ liền mới tính, tránh báo thay đổi thoáng qua.
     if (_group(hours[i].condition) != kind && _group(next.condition) != kind) {
       change = hours[i];
       break;
@@ -155,7 +158,6 @@ String summary(WeatherReport report, Units units) {
   return '$first${_gustNote(hours, units)}';
 }
 
-/// Chỉ nhắc gió giật khi đủ mạnh để thấy khó chịu.
 String _gustNote(List<HourForecast> hours, Units units) {
   if (hours.isEmpty) return '';
   final gust = hours.take(12).map((hour) => hour.windGust).reduce(math.max);
@@ -252,20 +254,35 @@ String windDirection(double degrees) {
   return tr(vi, en);
 }
 
-/// "306° TB" hoặc "306° NW".
 String windBearing(double degrees) {
   const short = [
-    ('B', 'N'), ('ĐB', 'NE'), ('Đ', 'E'), ('ĐN', 'SE'), //
-    ('N', 'S'), ('TN', 'SW'), ('T', 'W'), ('TB', 'NW'),
+    ('B', 'N'),
+    ('ĐB', 'NE'),
+    ('Đ', 'E'),
+    ('ĐN', 'SE'),
+    ('N', 'S'),
+    ('TN', 'SW'),
+    ('T', 'W'),
+    ('TB', 'NW'),
   ];
   final (vi, en) = short[(degrees / 45).round() % 8];
   return '${degrees.round() % 360}° ${tr(vi, en)}';
 }
 
-/// Cấp gió Beaufort, từ 0 đến 12.
 int windForce(double metersPerSecond) {
   const limits = [
-    0.3, 1.6, 3.4, 5.5, 8.0, 10.8, 13.9, 17.2, 20.8, 24.5, 28.5, 32.7, //
+    0.3,
+    1.6,
+    3.4,
+    5.5,
+    8.0,
+    10.8,
+    13.9,
+    17.2,
+    20.8,
+    24.5,
+    28.5,
+    32.7,
   ];
   final force = limits.indexWhere((limit) => metersPerSecond < limit);
   return force < 0 ? 12 : force;
@@ -283,19 +300,16 @@ String moonName(double phase) => switch (phase) {
   _ => tr('Lưỡi liềm cuối tháng', 'Waning crescent'),
 };
 
-/// "26/12" hoặc "Dec 26".
 String shortDate(DateTime date) => tr(
   '${date.day}/${date.month}',
   '${_months[date.month - 1].substring(0, 3)} ${date.day}',
 );
 
-/// "Tháng 12, 2026" hoặc "December 2026".
 String monthName(DateTime date) => tr(
   'Tháng ${date.month}, ${date.year}',
   '${_months[date.month - 1]} ${date.year}',
 );
 
-/// Lúc dữ liệu được tải, thêm ngày nếu không phải hôm nay.
 String fetchedText(DateTime fetchedAt) {
   final now = clock();
   final time = clockText(fetchedAt);
@@ -307,7 +321,6 @@ String fetchedText(DateTime fetchedAt) {
   );
 }
 
-/// Đoạn chữ dưới biểu đồ nhiệt độ của một ngày.
 String dayNote(WeatherReport report, DayForecast day, Units units) {
   final hottest = temperaturePoints(
     report,
@@ -336,7 +349,6 @@ String dayNote(WeatherReport report, DayForecast day, Units units) {
   return parts.join(' ');
 }
 
-/// Khoảng giờ có UV từ 3 trở lên, lúc cần che nắng.
 ({int from, int to})? strongSun(List<DayPoint> points) {
   final strong = points.where((point) => point.value.round() >= 3).toList();
   if (strong.isEmpty) return null;
@@ -346,7 +358,6 @@ String dayNote(WeatherReport report, DayForecast day, Units units) {
   );
 }
 
-/// Câu ngắn dưới ô UV.
 String uvNote(WeatherReport report) {
   final sun = strongSun(uvPoints(report, report.today).points);
   if (sun == null) return tr('Cả ngày không gắt.', 'Low all day.');
@@ -377,7 +388,6 @@ String uvAdvice(List<DayPoint> points) {
   );
 }
 
-/// Một điểm trên biểu đồ của ngày, [hour] từ 0 đến 24.
 class DayPoint {
   const DayPoint(this.hour, this.value);
   final double hour;
@@ -387,7 +397,6 @@ class DayPoint {
 Iterable<HourForecast> hoursOf(WeatherReport report, DayForecast day) =>
     report.allHours.where((hour) => sameDay(hour.time, day.date));
 
-/// Có đủ số liệu từng giờ quanh trưa, lúc trời nóng nhất hay không.
 bool hasMiddayHours(WeatherReport report, DayForecast day) =>
     hoursOf(
       report,
@@ -395,8 +404,6 @@ bool hasMiddayHours(WeatherReport report, DayForecast day) =>
     ).where((hour) => hour.time.hour >= 10 && hour.time.hour <= 16).length ==
     7;
 
-/// Nhiệt độ trong ngày. OpenWeather cho từng giờ trong 48 giờ tới, các giờ
-/// còn lại lấy từ bốn mốc sáng, trưa, chiều, tối.
 List<DayPoint> temperaturePoints(
   WeatherReport report,
   DayForecast day, {
@@ -421,8 +428,6 @@ List<DayPoint> temperaturePoints(
   if (midnight != null) add(0, midnight);
   parts.forEach((hour, value) => add(hour.toDouble(), value));
 
-  // Bốn mốc thường không trúng lúc nóng nhất. Thêm mức cao nhất của ngày vào
-  // đầu giờ chiều để biểu đồ khớp với con số ở trên.
   if (!feelsLike && !hasMiddayHours(report, day)) {
     final peak = points.values.reduce(math.max);
     if (day.max - peak > 0.4) {
@@ -444,8 +449,6 @@ List<DayPoint> temperaturePoints(
   );
 }
 
-/// Giờ bù lấy từ nguồn khác nên đỉnh có thể lệch vài độ so với con số cao
-/// nhất của ngày. Kéo giãn phần đó cho khớp, giữ nguyên các giờ đã biết.
 List<DayPoint> _fitDay(
   List<DayPoint> points,
   WeatherReport report,
@@ -476,7 +479,6 @@ List<DayPoint> _fitDay(
   ];
 }
 
-/// Thêm điểm 24 giờ để đường vẽ chạm mép phải.
 List<DayPoint> _untilMidnight(
   List<DayPoint> points,
   WeatherReport report,
@@ -488,7 +490,6 @@ List<DayPoint> _untilMidnight(
   final next = report.allHours.where((hour) => hour.time == end).firstOrNull;
   return [
     ...points,
-    // Ngày xa đã được kéo giãn nên chỉ lấy độ chênh giữa hai giờ.
     if (next != null)
       DayPoint(
         24,
@@ -497,7 +498,6 @@ List<DayPoint> _untilMidnight(
   ];
 }
 
-/// Một đại lượng theo từng giờ trong ngày, rỗng nếu chưa có số liệu.
 List<DayPoint> hourPoints(
   WeatherReport report,
   DayForecast day,
@@ -512,8 +512,6 @@ List<DayPoint> hourPoints(
   value,
 );
 
-/// Chỉ số UV trong ngày. Giờ nào API không cho thì ước tính theo độ cao mặt
-/// trời, đỉnh bằng mức cao nhất của ngày. [estimated] cho biết có ước tính.
 ({List<DayPoint> points, bool estimated}) uvPoints(
   WeatherReport report,
   DayForecast day,

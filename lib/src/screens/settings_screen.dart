@@ -153,7 +153,6 @@ class SettingsScreen extends ConsumerWidget {
                         onTap: () async {
                           final picked = await showTimePicker(
                             context: context,
-                            // Cả app viết giờ kiểu 24 giờ.
                             builder: (context, child) => MediaQuery(
                               data: MediaQuery.of(context)
                                   .copyWith(alwaysUse24HourFormat: true),

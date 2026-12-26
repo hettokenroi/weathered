@@ -8,7 +8,6 @@ import '../theme.dart';
 import '../utils/language.dart';
 import '../widgets/common.dart';
 
-/// Đăng nhập hoặc tạo tài khoản bằng email. Trả về true khi xong.
 class EmailSignInScreen extends ConsumerStatefulWidget {
   const EmailSignInScreen({super.key});
 
@@ -33,7 +32,6 @@ class _EmailSignInScreenState extends ConsumerState<EmailSignInScreen> {
   AccountService get _accounts =>
       ref.read(backendProvider).requireValue!.accounts;
 
-  /// Chạy [action], hiện lỗi ngay dưới ô nhập. Trả về true nếu thành công.
   Future<bool> _run(Future<void> Function(String email) action) async {
     final email = _email.text.trim();
     if (!email.contains('@')) {
@@ -72,7 +70,6 @@ class _EmailSignInScreenState extends ConsumerState<EmailSignInScreen> {
           : _accounts.signInWithEmail(email, password),
     );
     if (!ok || !mounted) return;
-    // Để máy hỏi lưu mật khẩu.
     TextInput.finishAutofillContext();
     Navigator.of(context).pop(true);
   }

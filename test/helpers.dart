@@ -43,8 +43,6 @@ const hanoi = Place(
 );
 
 const twoCities = UserData(places: [hcm, hanoi]);
-
-/// 17:45 ngày 25/12/2026 ở Việt Nam.
 final fixedNow = DateTime.utc(2026, 12, 25, 10, 45);
 
 int _seconds(DateTime vietnamTime) =>
@@ -57,7 +55,6 @@ Map<String, dynamic> _weather(int id, {bool night = false}) => {
   'icon': night ? '01n' : '01d',
 };
 
-/// Dữ liệu giống One Call 3.0: mưa đến 20 giờ rồi nhiều mây.
 Map<String, dynamic> oneCall({
   double temp = 30,
   int current = 500,
@@ -135,13 +132,11 @@ const airJson = {
 WeatherReport report([Map<String, dynamic>? data]) =>
     WeatherReport.fromApi(data ?? oneCall(), airJson);
 
-/// Dự báo giống Open-Meteo: 10 ngày từng giờ, tính từ 0 giờ hôm qua.
 Map<String, dynamic> openMeteo() {
   DateTime at(int i) => DateTime.utc(2026, 12, 24, i);
   List<num> hours(num Function(DateTime time, int i) value) => [
     for (var i = 0; i < 24 * 11; i++) value(at(i), i),
   ];
-  // Nóng nhất lúc 14 giờ.
   double warm(DateTime time) => 28 + 5 * cos((time.hour - 14) / 12 * pi);
   return {
     'utc_offset_seconds': vietnam,
@@ -176,7 +171,6 @@ Map<String, dynamic> openMeteo() {
   };
 }
 
-/// Mười năm trước, mỗi năm 37 ngày: cao nhất 30°, thấp nhất 22°, mưa 1 mm.
 List<Object> pastYears() => [
   for (var year = 0; year < 10; year++)
     {
@@ -194,7 +188,6 @@ List<Object> pastYears() => [
     },
 ];
 
-/// Lưới dự báo cho bản đồ, mưa tăng dần theo giờ.
 List<Object> forecastGrid(int points) => [
   for (var point = 0; point < points; point++)
     {
@@ -210,8 +203,6 @@ List<Object> forecastGrid(int points) => [
 
 DateTime _hour(int hour) => DateTime.utc(2026, 12, 25, hour);
 
-/// OpenWeather giả. Đặt [online] là false để mô phỏng mất mạng, [more] là
-/// true để có thêm số liệu của Open-Meteo.
 class FakeOpenWeather {
   FakeOpenWeather({this.more = false});
 
@@ -221,7 +212,7 @@ class FakeOpenWeather {
 
   late final client = MockClient((request) async {
     requests.add(request.url.path);
-    if (!online) throw const SocketException('mất mạng');
+    if (!online) throw const SocketException('offline');
     final query = request.url.queryParameters;
     final body = switch (request.url.path) {
       '/v1/archive' when more => pastYears(),
@@ -245,7 +236,6 @@ class FakeOpenWeather {
           'country': 'VN',
         },
       ],
-      // OpenWeather hay trả về một nơi nhiều lần với toạ độ hơi khác.
       '/geo/1.0/direct' => [
         for (final lat in const [15.9, 16.07, 16.4])
           {
@@ -295,8 +285,6 @@ class FakeNotifications extends NotificationService {
   }) async => planned = notices;
 }
 
-/// Tài khoản và máy chủ giả. Nhiều "máy" dùng chung một [FakeBackend] để thử
-/// đồng bộ.
 class FakeBackend implements AccountService, CloudStore {
   final passwords = <String, String>{};
   final saved = <String, CloudData>{};
@@ -366,7 +354,7 @@ class FakeBackend implements AccountService, CloudStore {
 
   @override
   Future<CloudData?> load(String uid) async {
-    if (!online) throw const SocketException('mất mạng');
+    if (!online) throw const SocketException('offline');
     return saved[uid];
   }
 
@@ -378,7 +366,6 @@ class FakeBackend implements AccountService, CloudStore {
         .map((_) => saved[uid]!);
   }
 
-  /// Gộp giống Firestore: chỉ đụng tới các mục có trong [changes].
   @override
   Future<void> save(String uid, CloudData changes) async {
     final now = {...?saved[uid]};
@@ -386,7 +373,6 @@ class FakeBackend implements AccountService, CloudStore {
       now[key] = {...?(now[key] as Map?), ...(value! as Map)}
         ..removeWhere((_, value) => value == null);
     }
-    // Đi qua JSON để giống dữ liệu nhận từ mạng.
     saved[uid] = jsonDecode(jsonEncode(now)) as CloudData;
     _edits.add(uid);
   }
@@ -437,7 +423,6 @@ Future<Widget> testApp({
   );
 }
 
-/// Chữ bị cắt, bị bẻ đôi, lạc font hay đè lên nhau trên màn đang mở.
 List<String> textProblems(WidgetTester tester) {
   final problems = <String>[];
   final inCards = <(String, Element, List<Rect>)>[];
@@ -448,15 +433,14 @@ List<String> textProblems(WidgetTester tester) {
     if (ModalRoute.of(element)?.isCurrent == false) continue;
     final font = box.text.style?.fontFamily ?? '';
     if (font != 'Inter' && !font.contains('Icons')) {
-      problems.add('"$text" dùng font "$font"');
+      problems.add('"$text" uses font "$font"');
     }
-    if (box.didExceedMaxLines) problems.add('"$text" bị cắt');
+    if (box.didExceedMaxLines) problems.add('"$text" is cut off');
     if (box.maxLines != 1 &&
         box.getMinIntrinsicWidth(double.infinity) > box.size.width + 0.6) {
-      problems.add('"$text" bị bẻ đôi');
+      problems.add('"$text" breaks mid-word');
     }
     final card = element.findAncestorWidgetOfExactType<StickyCard>();
-    // Phần đầu của thẻ này ẩn sẵn sau nội dung, cuộn tới mới hiện.
     if (card == null || card.lateHeader) continue;
     final matrix = box.getTransformTo(null);
     final all = TextSelection(baseOffset: 0, extentOffset: text.length);
@@ -476,7 +460,7 @@ List<String> textProblems(WidgetTester tester) {
       final touching = parts.any(
         (a) => others.map(a.intersect).any((c) => c.width > 1 && c.height > 3),
       );
-      if (touching) problems.add('"$text" đè lên "$other"');
+      if (touching) problems.add('"$text" overlaps "$other"');
     }
   }
   return problems;
@@ -484,7 +468,6 @@ List<String> textProblems(WidgetTester tester) {
 
 Future<void> loadFonts() async {
   await initializeDateFormatting('vi');
-  // Dùng font thật để kiểm tra chữ có tràn khung hay không.
   final loader = FontLoader('Inter');
   for (final weight in const [200, 300, 400, 500, 600, 700]) {
     loader.addFont(rootBundle.load('assets/fonts/Inter-$weight.ttf'));
@@ -502,7 +485,6 @@ Future<void> openApp(
   tester.view.physicalSize = size * 2;
   tester.view.devicePixelRatio = 2;
   tester.platformDispatcher.textScaleFactorTestValue = textScale;
-  // Mưa rơi mãi nên phải tắt hiệu ứng thì pumpAndSettle mới dừng.
   tester.platformDispatcher.accessibilityFeaturesTestValue =
       FakeAccessibilityFeatures(disableAnimations: !motion);
   addTearDown(tester.view.reset);

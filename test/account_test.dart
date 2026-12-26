@@ -13,7 +13,6 @@ import 'helpers.dart';
 const hue = Place(name: 'Huế', country: 'Việt Nam', lat: 16.46, lon: 107.6);
 const son = 'son@example.com';
 
-/// Một "máy" không có giao diện, chỉ chạy phần dữ liệu.
 class Device {
   Device._(this.container, this.prefs);
 
@@ -55,7 +54,7 @@ void main() {
 
   setUp(() => firebase = FakeBackend());
 
-  test('dữ liệu lưu rồi đọc lại vẫn đúng thứ tự và đơn vị', () {
+  test('saved data keeps its order and units when read back', () {
     const user = UserData(
       places: [hue, hanoi, hcm],
       settings: AppSettings(temp: TempUnit.fahrenheit, rainAlert: true),
@@ -64,20 +63,22 @@ void main() {
     final read = withCloud(const UserData(useLocation: true), cloud);
     expect(read.places, user.places);
     expect(read.settings.temp, TempUnit.fahrenheit);
-    // Vị trí và thông báo là của riêng từng máy.
     expect(read.useLocation, isTrue);
     expect(read.settings.rainAlert, isFalse);
     expect(cloudChanges(cloud, toCloud(user)), isEmpty);
   });
 
-  test('mục hỏng trên máy chủ không làm mất các thành phố khác', () {
+  test('a broken entry on the server does not lose other cities', () {
     final cloud = toCloud(const UserData(places: [hcm]));
-    (cloud['places']! as Map)['hỏng'] = {'name': 'Không có toạ độ'};
+    (cloud['places']! as Map)['broken'] = {'name': 'No coordinates'};
     expect(withCloud(const UserData(), cloud).places, [hcm]);
-    expect(withCloud(const UserData(), {'places': 'sai kiểu'}).places, isEmpty);
+    expect(
+      withCloud(const UserData(), {'places': 'wrong type'}).places,
+      isEmpty,
+    );
   });
 
-  test('lần đầu đăng nhập thì gộp thành phố của máy với tài khoản', () async {
+  test('first sign-in merges device cities with the account', () async {
     await firebase.save(
       son,
       toCloud(
@@ -104,7 +105,7 @@ void main() {
     ]);
   });
 
-  test('sửa ở máy này thì máy kia thấy', () async {
+  test('a change on one device shows up on the other', () async {
     await firebase.createWithEmail(son, 'matkhau');
     final phone = await Device.start(
       firebase,
@@ -130,7 +131,7 @@ void main() {
     expect(tablet.names, ['Huế', 'Hà Nội']);
   });
 
-  test('mỗi lần sửa chỉ gửi phần thay đổi', () {
+  test('each edit sends only what changed', () {
     final before = toCloud(const UserData(places: [hcm, hanoi]));
     final added = toCloud(const UserData(places: [hcm, hanoi, hue]));
     expect(cloudChanges(before, added).keys, ['places']);
@@ -141,7 +142,7 @@ void main() {
     });
   });
 
-  test('mở lại app thì không trộn lại thành phố đã xoá ở máy khác', () async {
+  test('reopening does not bring back cities deleted elsewhere', () async {
     await firebase.createWithEmail(son, 'matkhau');
     final phone = await Device.start(
       firebase,
@@ -155,7 +156,7 @@ void main() {
     expect(again.names, ['TP. Hồ Chí Minh']);
   });
 
-  test('đăng xuất thì giữ thành phố trên máy và ngừng gửi', () async {
+  test('signing out keeps local cities and stops syncing', () async {
     await firebase.createWithEmail(son, 'matkhau');
     final phone = await Device.start(
       firebase,
@@ -169,7 +170,7 @@ void main() {
     expect((firebase.saved[son]!['places']! as Map).keys, [hcm.key]);
   });
 
-  test('đổi sang tài khoản khác thì không trộn danh sách của nhau', () async {
+  test('switching accounts does not mix their lists', () async {
     await firebase.save('google', toCloud(const UserData(places: [hue])));
     await firebase.createWithEmail(son, 'matkhau');
     final phone = await Device.start(
@@ -183,7 +184,7 @@ void main() {
     expect((firebase.saved['google']!['places']! as Map).keys, [hue.key]);
   });
 
-  test('mất mạng lúc đăng nhập thì giữ nguyên danh sách và báo lỗi', () async {
+  test('going offline during sign-in keeps the list and reports it', () async {
     await firebase.createWithEmail(son, 'matkhau');
     firebase.online = false;
     final phone = await Device.start(
@@ -195,7 +196,7 @@ void main() {
     expect(firebase.saved, isEmpty);
   });
 
-  test('xoá tài khoản thì xoá cả dữ liệu trên máy chủ', () async {
+  test('deleting the account also deletes its server data', () async {
     await firebase.createWithEmail(son, 'matkhau');
     final phone = await Device.start(
       firebase,

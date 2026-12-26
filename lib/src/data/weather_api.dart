@@ -35,7 +35,6 @@ class WeatherApi {
     try {
       response = await _client.get(uri).timeout(const Duration(seconds: 12));
     } catch (_) {
-      // Không đưa lỗi gốc ra ngoài vì trong đó có địa chỉ kèm khoá API.
       throw const WeatherFailure(FailureKind.offline);
     }
     if (response.statusCode == 200) {
@@ -53,8 +52,6 @@ class WeatherApi {
 
   Future<WeatherReport> report(Place place) async {
     final at = _at(place.lat, place.lon);
-    // Các yêu cầu chạy song song. Thiếu chất lượng không khí hay phần bù của
-    // Open-Meteo thì vẫn hiện phần còn lại.
     final air = _get(
       '/data/2.5/air_pollution',
       at,
@@ -77,12 +74,10 @@ class WeatherApi {
         extraJson,
       );
     } catch (_) {
-      // Dữ liệu trả về thiếu hoặc sai dạng.
       throw const WeatherFailure(FailureKind.server);
     }
   }
 
-  /// Chỉ nhiệt độ hiện tại, dùng cho các điểm trên bản đồ.
   Future<double> temperature(Place place) async {
     final json = await _get('/data/2.5/weather', {
       ..._at(place.lat, place.lon),
@@ -136,8 +131,6 @@ class WeatherApi {
   }
 }
 
-/// Giữ dự báo gần nhất của từng nơi để mở app là có ngay và xem được khi
-/// mất mạng.
 class WeatherCache {
   WeatherCache(this._prefs);
 
@@ -156,7 +149,6 @@ class WeatherCache {
   Future<void> write(Place place, WeatherReport report) =>
       _prefs.setString('weather:${place.key}', jsonEncode(report.toJson()));
 
-  /// Trung bình nhiều năm, tính cho đúng ngày [today].
   Climate? climate(Place place, DateTime today) {
     try {
       final json = jsonDecode(_prefs.getString('climate:${place.key}')!);
@@ -173,7 +165,6 @@ class WeatherCache {
         jsonEncode({'day': today.toIso8601String(), ...climate.toJson()}),
       );
 
-  /// Xoá dữ liệu của những nơi không còn trong danh sách.
   Future<void> keepOnly(Iterable<Place> places) async {
     final keep = {for (final place in places) place.key};
     for (final key in _prefs.getKeys().toList()) {

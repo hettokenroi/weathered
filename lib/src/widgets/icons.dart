@@ -4,7 +4,6 @@ import 'package:material_ui/material_ui.dart';
 import '../data/weather_models.dart';
 import '../theme.dart';
 
-/// Icon thời tiết tự vẽ cho app.
 enum WeatherArt {
   sunny(
     '<circle cx="12" cy="12" r="5" fill="#FFC83D"/><path d="M12 2v1.6M12 20.4V22M4.93 4.93l1.1 1.1M17.97 17.97l1.1 1.1M2 12h1.6M20.4 12H22M6.03 17.97l-1.1 1.1M19.07 4.93l-1.1 1.1" stroke="#FFC83D" stroke-width="2" stroke-linecap="round"/>',
@@ -70,7 +69,6 @@ class WeatherIcon extends StatelessWidget {
   );
 }
 
-/// Icon giao diện của bộ Lucide, giấy phép ISC.
 enum UiArt {
   search('m21 21-4.34-4.34|M19 11a8 8 0 1 1-16 0 8 8 0 0 1 16 0z'),
   sunrise(
@@ -127,7 +125,6 @@ enum UiArt {
   ),
   check('M20 6 9 17l-5-5'),
   down('m6 9 6 6 6-6'),
-  // Tam giác được tô kín, xem [UiIcon].
   play('M8 5.5v13l10.5-6.5z'),
   pause('M8.5 5.5v13|M15.5 5.5v13'),
   chart('M3 3v16a2 2 0 0 0 2 2h16|m7 15 4-5 4 3 5-7'),

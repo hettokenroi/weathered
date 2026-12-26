@@ -18,7 +18,6 @@ import '../widgets/zoom_route.dart';
 import 'search_screen.dart';
 import 'settings_screen.dart';
 
-/// Danh sách thành phố: bấm để mở, giữ để đổi chỗ, vuốt trái để xoá.
 class PlacesScreen extends ConsumerStatefulWidget {
   const PlacesScreen({super.key});
 
@@ -27,7 +26,7 @@ class PlacesScreen extends ConsumerStatefulWidget {
 }
 
 class _PlacesScreenState extends ConsumerState<PlacesScreen> {
-  static const _current = 'vị trí của máy';
+  static const _current = 'current location';
   static const _searchHeight = 52.0;
 
   final _cards = <String, GlobalKey>{};
@@ -45,7 +44,6 @@ class _PlacesScreenState extends ConsumerState<PlacesScreen> {
 
   @override
   void dispose() {
-    // Màn mở sau có thể đã gán hàm của nó rồi.
     if (_zoom.measure == _measure) {
       _zoom
         ..measure = null
@@ -55,7 +53,6 @@ class _PlacesScreenState extends ConsumerState<PlacesScreen> {
     super.dispose();
   }
 
-  /// Nơi ứng với trang đang chọn, null là vị trí của máy.
   (bool, Place?) get _selected {
     final user = ref.read(userProvider);
     final page = ref.read(selectedPageProvider);
@@ -67,7 +64,6 @@ class _PlacesScreenState extends ConsumerState<PlacesScreen> {
           );
   }
 
-  /// Chỗ của thẻ đang chọn, tính theo màn hình khi chưa co giãn.
   Rect? _measure() {
     final (current, place) = _selected;
     final id = current ? _current : place?.key;
@@ -112,7 +108,6 @@ class _PlacesScreenState extends ConsumerState<PlacesScreen> {
     );
   }
 
-  /// Cuộn sẵn tới chỗ thấy được thẻ đang chọn.
   double _startOffset(double topInset, double bottomInset) {
     final height = 128 * MediaQuery.textScalerOf(context).scale(1);
     final user = ref.read(userProvider);
@@ -130,7 +125,6 @@ class _PlacesScreenState extends ConsumerState<PlacesScreen> {
     key: _cards[id] ??= GlobalKey(),
     listenable: _zoom,
     child: child,
-    // Lúc đang phóng thì bản sao nằm trên cùng, thẻ thật ẩn đi.
     builder: (context, child) => Opacity(
       opacity: _zoom.isMoving && page == ref.read(selectedPageProvider) ? 0 : 1,
       child: child,
@@ -150,7 +144,6 @@ class _PlacesScreenState extends ConsumerState<PlacesScreen> {
 
     return Scaffold(
       key: _rootKey,
-      // Ô tìm nổi ở đáy nên thông báo phải nằm cao hơn nó.
       floatingActionButtonLocation: FloatingActionButtonLocation.centerFloat,
       floatingActionButton: SizedBox(
         width: MediaQuery.sizeOf(context).width - inset * 2,
@@ -278,7 +271,6 @@ class _PlacesScreenState extends ConsumerState<PlacesScreen> {
   }
 }
 
-/// Ô tìm bằng kính mờ, nổi trên danh sách.
 class _SearchButton extends StatelessWidget {
   const _SearchButton();
 
@@ -404,7 +396,6 @@ class _CardShell extends StatelessWidget {
   );
 }
 
-/// Thẻ tóm tắt thời tiết của một nơi.
 class PlaceCard extends ConsumerWidget {
   const PlaceCard({super.key, required this.place, required this.onTap});
 
@@ -444,7 +435,6 @@ class PlaceCard extends ConsumerWidget {
                 Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    // Tên dài thì nhỏ lại trước, quá dài mới cắt bớt.
                     FittedBox(
                       fit: BoxFit.scaleDown,
                       child: ConstrainedBox(

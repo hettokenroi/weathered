@@ -3,11 +3,8 @@ import 'dart:math' as math;
 import '../utils/language.dart';
 import '../utils/moon.dart';
 
-/// Đồng hồ của app. Test thay hàm này để có giờ cố định.
 DateTime Function() clock = DateTime.now;
 
-/// Giờ tại một nơi, [offset] là số giây lệch so với UTC (Việt Nam là 25200).
-/// Kết quả mang cờ UTC nhưng các số giờ, ngày là giờ địa phương.
 DateTime localTime(int dt, int offset) =>
     DateTime.fromMillisecondsSinceEpoch((dt + offset) * 1000, isUtc: true);
 
@@ -16,7 +13,6 @@ double _num(Object? value, [double fallback = 0]) =>
 
 enum SkyKind { clear, partly, cloudy, rain, storm, snow, fog }
 
-/// Trạng thái trời theo mã của OpenWeather.
 class Condition {
   const Condition(this.id, {this.isNight = false});
 
@@ -28,7 +24,6 @@ class Condition {
     );
   }
 
-  /// Mã của Tổ chức Khí tượng Thế giới, Open-Meteo dùng loại này.
   factory Condition.fromWmo(int code, {bool isNight = false}) =>
       Condition(switch (code) {
         0 => 800,
@@ -138,10 +133,20 @@ class HourForecast {
   }
 
   static const openMeteoFields = [
-    'temperature_2m', 'apparent_temperature', 'relative_humidity_2m', //
-    'dew_point_2m', 'pressure_msl', 'wind_speed_10m', 'wind_gusts_10m',
-    'wind_direction_10m', 'precipitation', 'precipitation_probability',
-    'visibility', 'uv_index', 'weather_code', 'is_day',
+    'temperature_2m',
+    'apparent_temperature',
+    'relative_humidity_2m',
+    'dew_point_2m',
+    'pressure_msl',
+    'wind_speed_10m',
+    'wind_gusts_10m',
+    'wind_direction_10m',
+    'precipitation',
+    'precipitation_probability',
+    'visibility',
+    'uv_index',
+    'weather_code',
+    'is_day',
   ];
 
   factory HourForecast.fromOpenMeteo(
@@ -177,8 +182,6 @@ class HourForecast {
   final double temp;
   final double feelsLike;
   final double uvi;
-
-  /// Khả năng mưa, từ 0 đến 1.
   final double rainChance;
   final double rainMm;
   final double humidity;
@@ -189,12 +192,8 @@ class HourForecast {
   final double windGust;
   final double windDegrees;
   final Condition condition;
-
-  /// Lấy từ OpenWeather, cùng nguồn với các con số chính. Giờ bù từ
-  /// Open-Meteo thì là false.
   final bool measured;
 
-  /// Dời số liệu theo độ lệch giữa hai nguồn ở chỗ nối, [part] từ 0 đến 1.
   HourForecast _shifted(HourForecast here, HourForecast there, double part) {
     double move(double value, double a, double b) => value + (a - b) * part;
     return HourForecast(
@@ -234,7 +233,6 @@ class HourForecast {
     measured: measured,
   );
 
-  /// OpenWeather chỉ đo tầm nhìn tới 10 km và có giờ thiếu gió giật.
   HourForecast _filled(HourForecast other) => HourForecast(
     time: time,
     temp: temp,
@@ -256,7 +254,6 @@ class HourForecast {
     condition: condition,
   );
 
-  /// Ghép hai nguồn thành một dải liền, đường nối không bị gãy.
   static List<HourForecast> join(
     List<HourForecast> main,
     List<HourForecast> extra,
@@ -289,12 +286,16 @@ class HourForecast {
 
 class DayForecast {
   static const openMeteoFields = [
-    'weather_code', 'temperature_2m_max', 'temperature_2m_min', //
-    'sunrise', 'sunset', 'uv_index_max', 'precipitation_sum',
+    'weather_code',
+    'temperature_2m_max',
+    'temperature_2m_min',
+    'sunrise',
+    'sunset',
+    'uv_index_max',
+    'precipitation_sum',
     'precipitation_probability_max',
   ];
 
-  /// Ngày nằm ngoài tầm của OpenWeather, [hours] là các giờ của ngày đó.
   DayForecast.fromOpenMeteo(
     Map<String, dynamic> daily,
     int index,
@@ -342,7 +343,6 @@ class DayForecast {
 
   static DateTime _day(DateTime t) => DateTime.utc(t.year, t.month, t.day);
 
-  // Vùng cực có ngày mặt trời không mọc hoặc không lặn, API trả về 0.
   static DateTime? _time(Object? dt, int offset) =>
       dt is int && dt > 0 ? localTime(dt, offset) : null;
 
@@ -359,15 +359,11 @@ class DayForecast {
   final DateTime date;
   final double min;
   final double max;
-
-  /// Nhiệt độ lúc 6, 12, 18 và 24 giờ.
   final Map<int, double> parts;
   final Map<int, double> feelsLikeParts;
   final double uvi;
   final double rainChance;
   final double rainMm;
-
-  /// 0 và 1 là trăng non, 0,5 là trăng tròn.
   final double moonPhase;
   final DateTime? sunrise;
   final DateTime? sunset;
@@ -379,7 +375,6 @@ class AirQuality {
     : level = (json['list'] as List).first['main']['aqi'] as int,
       pm25 = _num((json['list'] as List).first['components']['pm2_5']);
 
-  /// 1 là tốt nhất, 5 là tệ nhất.
   final int level;
   final double pm25;
 }
@@ -433,18 +428,12 @@ class WeatherReport {
   final int humidity;
   final double dewPoint;
   final double pressure;
-
-  /// Tầm nhìn tính bằng mét, OpenWeather chỉ đo tới 10 km.
   final double visibility;
   final double uvi;
-
-  /// Tốc độ gió tính bằng m/s.
   final double windSpeed;
   final double windDegrees;
   final num? _gust;
   final Condition condition;
-
-  /// Từng giờ trong 48 giờ tới.
   final List<HourForecast> hours;
   final List<DayForecast> _days;
   final AirQuality? air;
@@ -459,15 +448,12 @@ class WeatherReport {
           HourForecast.fromOpenMeteo(hourly, i, offset),
       ];
     } catch (_) {
-      // Thiếu phần bù thì app vẫn chạy như chỉ có OpenWeather.
       return const <HourForecast>[];
     }
   }();
 
-  /// Có số liệu bù từ Open-Meteo hay không.
   bool get hasMore => _extra.isNotEmpty;
 
-  /// Mọi giờ có số liệu: từ hôm qua đến ngày cuối nếu có phần bù.
   late final List<HourForecast> allHours = _matchRain([
     for (final hour in HourForecast.join(hours, _extra))
       hour.time == DateTime.utc(now.year, now.month, now.day, now.hour)
@@ -475,8 +461,6 @@ class WeatherReport {
           : hour,
   ]);
 
-  /// Tổng mưa của ngày lấy từ OpenWeather, còn giờ bù lấy từ Open-Meteo. Chỉnh
-  /// các giờ bù cho cộng lại đúng tổng đó, để biểu đồ khớp với con số chính.
   List<HourForecast> _matchRain(List<HourForecast> all) {
     DateTime dateOf(DateTime t) => DateTime.utc(t.year, t.month, t.day);
     final known = <DateTime, double>{}, filled = <DateTime, double>{};
@@ -497,7 +481,6 @@ class WeatherReport {
       final sum = filled[date]!;
       return hour._withRain(
         sum > 0 ? hour.rainMm * left / sum : 0,
-        // Một giờ không thể dễ mưa hơn cả ngày.
         math.min(hour.rainChance, day.rainChance),
       );
     }
@@ -505,7 +488,6 @@ class WeatherReport {
     return [for (final hour in all) match(hour)];
   }
 
-  /// Giờ này lấy theo số đo mới nhất, để biểu đồ khớp với con số chính.
   HourForecast _measuredNow(HourForecast hour) => HourForecast(
     time: hour.time,
     temp: temp,
@@ -547,29 +529,23 @@ class WeatherReport {
     return allHours.where((hour) => hour.time.isAfter(from)).firstOrNull;
   }
 
-  /// Gió giật lúc này, tính bằng m/s.
   double get windGust {
     final gust = _gust?.toDouble() ?? _hourNow()?.windGust ?? windSpeed;
     return math.max(gust, windSpeed);
   }
 
-  /// Tầm nhìn lúc này. OpenWeather dừng ở 10 km nên xa hơn thì lấy phần bù.
   double get farthestView {
     final other = _hourNow()?.visibility ?? 0;
     return visibility >= 10000 && other > visibility ? other : visibility;
   }
 
-  /// Đồng hồ của máy từng bị chỉnh thì lúc tải có thể nằm ở tương lai. Khi đó
-  /// coi như đã cũ để tải lại.
   Duration get age {
     final age = clock().difference(fetchedAt);
     return age < const Duration(minutes: -1) ? const Duration(days: 365) : age;
   }
 
-  /// Giờ hiện tại ở nơi này.
   DateTime get now => localTime(clock().millisecondsSinceEpoch ~/ 1000, offset);
 
-  /// Các giờ chưa qua. Khi mất mạng lâu, dữ liệu cũ vẫn còn giờ đã qua.
   List<HourForecast> get upcomingHours {
     final from = now.subtract(const Duration(hours: 1));
     final rest = hours.where((hour) => hour.time.isAfter(from)).toList();

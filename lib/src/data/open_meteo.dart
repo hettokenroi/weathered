@@ -8,9 +8,6 @@ import 'user_data.dart';
 import 'weather_api.dart';
 import 'weather_models.dart';
 
-/// Open-Meteo bù những gì OpenWeather không có: giờ đã qua trong ngày, từng
-/// giờ của các ngày xa, số liệu nhiều năm và mưa sắp tới trên bản đồ.
-/// Nguồn này miễn phí, không cần khoá, giấy phép CC BY 4.0.
 class OpenMeteo {
   OpenMeteo(this._client);
 
@@ -37,10 +34,8 @@ class OpenMeteo {
     return jsonDecode(utf8.decode(response.bodyBytes));
   }
 
-  // Làm tròn khoảng 1 km, không gửi vị trí chính xác của máy.
   static String _round(double value) => value.toStringAsFixed(2);
 
-  /// Từng giờ từ hôm qua đến hết 10 ngày tới.
   Future<Map<String, dynamic>> details(Place place) async {
     final json = await _get('api.open-meteo.com', '/v1/forecast', {
       'latitude': _round(place.lat),
@@ -59,10 +54,8 @@ class OpenMeteo {
 
   static String _date(DateTime day) => day.toIso8601String().substring(0, 10);
 
-  /// Số liệu 10 năm quanh ngày [today], kèm mưa 30 ngày vừa rồi.
   Future<Climate> climate(Place place, DateTime today) async {
     final years = [for (var i = 10; i >= 1; i--) today.year - i];
-    // Ngày 29 tháng 2 của năm thường thành 1 tháng 3, không sao.
     final days = [
       for (final year in years) DateTime.utc(year, today.month, today.day),
     ];
@@ -99,7 +92,6 @@ class OpenMeteo {
     }
   }
 
-  /// Dự báo từng giờ trên một lưới điểm phủ kín vùng đang xem.
   Future<ForecastGrid> grid(GridArea area) async {
     final points = area.points;
     final json = await _get('api.open-meteo.com', '/v1/forecast', {
@@ -120,7 +112,6 @@ class OpenMeteo {
 
 double _at(Object? value) => value is num ? value.toDouble() : 0;
 
-/// Thời tiết thường thấy vào ngày này, tính từ 10 năm trước.
 class Climate {
   const Climate({
     required this.high,
@@ -131,7 +122,6 @@ class Climate {
     required this.rain,
   });
 
-  /// Lấy 7 ngày trước và 7 ngày sau của mỗi năm để tính nhiệt độ.
   factory Climate.fromOpenMeteo(
     List<Map<String, dynamic>> years,
     Map<String, dynamic> recent,
@@ -194,15 +184,10 @@ class Climate {
     return values[(part * (values.length - 1)).round()];
   }
 
-  /// Trung bình mức cao nhất và thấp nhất của ngày.
   final double high;
   final double low;
-
-  /// Khoảng thường gặp của từng giờ, bỏ 10% nóng nhất và lạnh nhất.
   final List<double> hourLow;
   final List<double> hourHigh;
-
-  /// Mưa cộng dồn qua 30 ngày, tính bằng mm.
   final List<double> usualRain;
   final List<double> rain;
 
@@ -221,8 +206,6 @@ class Climate {
   }
 }
 
-/// Vùng chữ nhật trên bản đồ. Các hàng cách đều nhau trên bản đồ phẳng, nên
-/// hình vẽ từ lưới đặt lên là khớp.
 class GridArea {
   const GridArea({
     required this.north,
@@ -252,7 +235,6 @@ class GridArea {
         for (var column = 0; column < columns; column++)
           (
             round(top + (bottom - top) * row / (rows - 1)),
-            // Kinh độ có thể vượt 180 khi kéo bản đồ vòng qua Thái Bình Dương.
             _wrap(west + (east - west) * column / (columns - 1)),
           ),
     ];
@@ -281,7 +263,7 @@ class ForecastGrid {
   factory ForecastGrid.fromOpenMeteo(GridArea area, List<dynamic> points) {
     final hourly = [for (final point in points) point['hourly'] as Map];
     if (hourly.length != area.rows * area.columns) {
-      throw const FormatException('thiếu điểm');
+      throw const FormatException('missing points');
     }
     return ForecastGrid(
       area,
@@ -303,8 +285,6 @@ class ForecastGrid {
 
   final GridArea area;
   final List<DateTime> times;
-
-  /// Theo điểm rồi theo giờ.
   final Map<GridField, List<List<double>>> _values;
 
   double value(GridField field, int hour, int row, int column) =>
@@ -319,7 +299,5 @@ enum GridField {
   clouds('cloud_cover');
 
   const GridField(this.key);
-
-  /// Tên trong dữ liệu của Open-Meteo.
   final String key;
 }

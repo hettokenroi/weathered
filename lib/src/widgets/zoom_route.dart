@@ -3,7 +3,6 @@ import 'package:material_ui/material_ui.dart';
 
 import 'motion.dart';
 
-/// Chỗ của một widget trên màn hình.
 Rect? rectOf(BuildContext? context) {
   final box = context?.findRenderObject();
   if (box is! RenderBox || !box.attached || !box.hasSize) return null;
@@ -13,20 +12,15 @@ Rect? rectOf(BuildContext? context) {
 double _part(double value, double from, double to) =>
     ((value - from) / (to - from)).clamp(0.0, 1.0);
 
-/// Nối trang thành phố với thẻ của nó trong danh sách: mở danh sách thì trang
-/// thu vào thẻ, bấm thẻ thì thẻ phóng ra thành trang.
 class HomeZoom extends ChangeNotifier {
   Animation<double>? _animation;
   Animation<double>? _curve;
 
-  /// Danh sách gán hai hàm này: chỗ của thẻ đang chọn và bản sao của thẻ.
   Rect? Function()? measure;
   Widget Function()? copy;
 
-  /// Danh sách mở từ màn khác, lúc hiện ra chỉ mờ dần chứ không thu trang.
   bool _plain = false;
 
-  /// Màn khác nằm trên danh sách tự lo phần chuyển cảnh khi về trang chính.
   bool skip = false;
   Rect? _last;
 
@@ -48,13 +42,11 @@ class HomeZoom extends ChangeNotifier {
     _animation = _curve = null;
   }
 
-  /// 0 là đang ở trang thành phố, 1 là đang ở danh sách.
   double get value => _curve?.value ?? 0;
 
   bool get isPlain =>
       skip || _plain && _animation?.status == AnimationStatus.forward;
 
-  /// Đang giữa chừng, thẻ thật phải ẩn đi để nhường chỗ cho bản sao.
   bool get isMoving => value > 0 && value < 1 && !isPlain;
 
   Rect card(Size size) => _last =
@@ -91,7 +83,6 @@ class _RoundedRect extends CustomClipper<RRect> {
       old.rect != rect || old.radius != radius;
 }
 
-/// Bọc trang chính, thu nhỏ theo [HomeZoom] khi danh sách mở ra.
 class HomeZoomView extends StatelessWidget {
   const HomeZoomView({super.key, required this.zoom, required this.child});
   final HomeZoom zoom;
@@ -121,7 +112,6 @@ class HomeZoomView extends StatelessWidget {
   }
 }
 
-/// Đường mở danh sách thành phố.
 class PlacesRoute extends PageRoute<void> {
   PlacesRoute({required this.zoom, required this.builder, this.plain = false});
 
@@ -186,7 +176,6 @@ class PlacesRoute extends PageRoute<void> {
               ),
             ),
             if (moving) ...[
-              // Danh sách phía sau tối đi khi trang phóng ra.
               IgnorePointer(
                 child: ClipPath(
                   clipper: _Hole(rect, zoom.radius),
@@ -224,7 +213,6 @@ class PlacesRoute extends PageRoute<void> {
   }
 }
 
-/// Cả màn hình trừ một ô bo góc.
 class _Hole extends CustomClipper<Path> {
   const _Hole(this.rect, this.radius);
   final Rect rect;
@@ -233,7 +221,6 @@ class _Hole extends CustomClipper<Path> {
   @override
   Path getClip(Size size) => Path()
     ..fillType = PathFillType.evenOdd
-    // Rộng hơn màn hình một chút để mép danh sách không bị cắt lúc co giãn.
     ..addRect((Offset.zero & size).inflate(1))
     ..addRRect(RRect.fromRectAndRadius(rect, Radius.circular(radius)));
 
@@ -241,7 +228,6 @@ class _Hole extends CustomClipper<Path> {
   bool shouldReclip(_Hole old) => old.rect != rect || old.radius != radius;
 }
 
-/// Màn mới nở ra từ [from], ví dụ từ thẻ bản đồ hoặc từ một nút.
 class GrowRoute<T> extends PageRoute<T> {
   GrowRoute({required this.from, required this.builder});
 

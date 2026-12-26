@@ -19,13 +19,11 @@ import 'helpers.dart';
 const english = AppSettings(language: AppLanguage.en);
 const englishUser = UserData(places: [hcm, hanoi], settings: english);
 
-/// Chữ cái chỉ có trong tiếng Việt, và vài chữ của app không có dấu.
 final _vietnamese = RegExp(
   '[ạảấầẩẫậắằẳẵặẹẻẽếềểễệỉịọỏốồổỗộớờởỡợụủứừửữựỳỵỷỹđơưăâêôàáãèéìíòóõùúýĐÁÂ]|'
   r'\b(Xong|Cao|Trang|Nam|Cho|Kinh)\b',
 );
 
-/// Mọi chữ trên màn hình, kể cả chữ dành cho trình đọc màn hình.
 Set<String> _allText(WidgetTester tester) {
   final found = <String>{};
   for (final widget in tester.allWidgets) {
@@ -58,10 +56,10 @@ void main() {
   tearDown(() => language = AppLanguage.vi);
 
   for (final (name, size, scale) in const [
-    ('máy thường', Size(393, 852), 1.0),
-    ('máy nhỏ, chữ to', Size(320, 640), 1.3),
+    ('regular phone', Size(393, 852), 1.0),
+    ('small phone, large text', Size(320, 640), 1.3),
   ]) {
-    testWidgets('tiếng Anh: không màn nào sót tiếng Việt ($name)', (
+    testWidgets('English: no Vietnamese left on any screen ($name)', (
       tester,
     ) async {
       final Sweeper(:check, :tap, :sweep, :seen) = Sweeper(tester);
@@ -78,82 +76,82 @@ void main() {
         size: size,
         textScale: scale,
       );
-      await sweep('màn chính');
+      await sweep('home');
 
       await tap(find.textContaining('Light rain until 21:00'));
-      await sweep('chi tiết nhiệt độ');
+      await sweep('temperature details');
       await tap(find.text('28'));
-      check('chi tiết ngày xa');
+      check('later day details');
       await tap(find.byTooltip('Close'));
 
       await tap(find.text('UV index'));
-      await sweep('chi tiết UV');
+      await sweep('UV details');
       await tap(find.byTooltip('Close'));
 
       await tap(find.byTooltip('Map'));
       for (final layer in const ['Temp', 'Wind', 'Clouds', 'Rain']) {
         await tap(find.text(layer));
-        check('bản đồ $layer');
+        check('map $layer');
       }
       await tap(find.text('Done'));
 
       await tap(find.byTooltip('City list'));
-      check('danh sách');
+      check('city list');
       await tester.drag(find.text('Hanoi').last, const Offset(-380, 0));
       await tester.pumpAndSettle();
-      check('vừa xoá');
+      check('just deleted');
       await tap(find.text('Undo'));
 
       await tap(find.text('Search for a city'));
       await tester.enterText(find.byType(TextField), 'da nang');
       await tester.pump(const Duration(seconds: 1));
       await tester.pumpAndSettle();
-      check('tìm kiếm');
+      check('search');
       await tap(find.text('Da Nang'));
-      check('xem thử');
+      check('preview');
       await tap(find.text('Cancel'));
       await tester.enterText(find.byType(TextField), 'qwertyuiop');
       await tester.pump(const Duration(seconds: 1));
       await tester.pumpAndSettle();
-      check('tìm không thấy');
+      check('no search results');
       await tester.enterText(find.byType(TextField), '');
       await tester.pumpAndSettle();
-      check('tìm gần đây');
+      check('recent searches');
       await tap(find.text('Cancel'));
 
       await tap(find.byTooltip('Settings'));
       await tap(find.text('Rain alerts'));
-      await sweep('cài đặt');
+      await sweep('settings');
       await tap(find.textContaining('tap to change'));
-      check('chọn giờ');
+      check('time picker');
       await tap(find.text('Cancel'));
       await tester.drag(list.last, const Offset(0, 3000));
       await tester.pumpAndSettle();
 
       await tap(find.text('Sign in'));
-      check('đăng nhập');
+      check('sign in');
       await tap(find.text('Continue with email'));
-      check('đăng nhập bằng email');
+      check('email sign in');
       final fields = find.byType(TextField);
       await tester.enterText(fields.first, 'son@example.com');
       await tester.enterText(fields.last, 'matkhau');
       await tap(find.widgetWithText(FilledButton, 'Sign in'));
-      check('sai mật khẩu');
+      check('wrong password');
       await tap(find.text('No account? Create one'));
-      check('tạo tài khoản');
+      check('create account');
       await tap(find.widgetWithText(FilledButton, 'Create account'));
-      check('cài đặt khi đã đăng nhập');
+      check('settings while signed in');
       await tap(find.text('son@example.com'));
-      check('tài khoản');
+      check('account');
       await tap(find.text('Delete account'));
-      check('hỏi xoá tài khoản');
+      check('confirm account deletion');
       await tap(find.text('Delete'));
-      check('thiếu mật khẩu');
+      check('missing password');
       expect(seen.length, greaterThan(150));
       await tester.pumpWidget(const SizedBox());
     });
 
-    testWidgets('tiếng Anh: các bảng số liệu ($name)', (tester) async {
+    testWidgets('English: metric sheets ($name)', (tester) async {
       final Sweeper(:check, :tap, :sweep, seen: _) = Sweeper(tester);
       await openApp(
         tester,
@@ -161,7 +159,7 @@ void main() {
         size: size,
         textScale: scale,
       );
-      await sweep('màn chính đủ số liệu');
+      await sweep('home with extra data');
       for (final tile in const [
         'Feels like',
         'Wind',
@@ -174,38 +172,38 @@ void main() {
         await tap(find.text(tile));
         await sweep(tile);
         await tap(find.text('30'));
-        await sweep('$tile ngày xa');
+        await sweep('$tile, later day');
         await tap(find.byTooltip('Choose what to show'));
-        check('$tile, chọn loại');
+        check('$tile, metric menu');
         await tester.tapAt(const Offset(5, 5));
         await tester.pumpAndSettle();
         await tap(find.byTooltip('Close'));
       }
-      // Đang ở cuối trang, thẻ này nằm phía trên.
       await tester.drag(list.last, const Offset(0, 9000));
       await tester.pumpAndSettle();
       await tap(find.text('Averages'));
-      check('so với mọi năm');
+      check('averages');
       await tap(find.text('Precipitation').last);
-      // Bảng này ngắn, kéo xuống ở đầu trang là đóng luôn.
-      await sweep('mưa so với mọi năm', back: false);
+      await sweep('rainfall averages', back: false);
       await tap(find.byTooltip('Close'));
       await tap(find.text('Next full moon'));
-      await sweep('mặt trăng');
+      await sweep('moon');
       await tap(find.byTooltip('Close'));
       await tap(find.byTooltip('Map'));
       await tester.pump(const Duration(seconds: 1));
       await tester.pumpAndSettle();
-      check('bản đồ có giờ');
+      check('map with hours');
       await tester.tap(find.byTooltip('Play the forecast'));
       await tester.pump();
       await tester.pump(const Duration(seconds: 1));
-      check('bản đồ đang phát');
+      check('map playing');
       await tester.pumpWidget(const SizedBox());
     });
   }
 
-  testWidgets('tiếng Anh: màn đầu, màn lỗi và dữ liệu cũ', (tester) async {
+  testWidgets('English: first screen, error screen and old data', (
+    tester,
+  ) async {
     final api = FakeOpenWeather()..online = false;
     await openApp(
       tester,
@@ -238,7 +236,7 @@ void main() {
     expect(_allText(tester).where(_vietnamese.hasMatch), isEmpty);
   });
 
-  testWidgets('đổi tiếng ở màn đầu', (tester) async {
+  testWidgets('change language on the first screen', (tester) async {
     await openApp(tester, await testApp());
     await tester.tap(find.text('ENG'));
     await tester.pumpAndSettle();
@@ -249,7 +247,7 @@ void main() {
     expect(find.text('Tự chọn thành phố'), findsOneWidget);
   });
 
-  testWidgets('đổi tiếng trong Cài đặt: đổi hết, vẫn ở Cài đặt, nhớ lần sau', (
+  testWidgets('changing language in Settings applies everywhere and is saved', (
     tester,
   ) async {
     final firebase = FakeBackend();
@@ -278,7 +276,6 @@ void main() {
     expect(find.byType(SettingsScreen), findsOneWidget);
     expect(find.text('Language and units'), findsOneWidget);
     expect(notifications.planned.first.title, 'Today in Ho Chi Minh City');
-    // Màn nằm phía dưới cũng đổi theo, không cần mở lại app.
     expect(_allText(tester).where(_vietnamese.hasMatch), isEmpty);
     await tester.tap(find.text('Done'));
     await tester.pumpAndSettle();
@@ -290,25 +287,24 @@ void main() {
     );
     final saved = container.read(userStoreProvider).read();
     expect(saved.settings.language, AppLanguage.en);
-    // Tên lưu trong máy và tài khoản vẫn là tiếng Việt như cũ.
     expect(saved.places, [hcm, hanoi]);
     expect(saved.places.last.name, 'Hà Nội');
     expect(toCloud(saved)['units'], isNot(contains('language')));
   });
 
-  test('tài khoản không làm đổi tiếng của máy', () {
+  test('an account does not change the device language', () {
     final joined = withCloud(englishUser, toCloud(twoCities));
     expect(joined.settings.language, AppLanguage.en);
   });
 
-  test('chưa chọn thì là tiếng Việt', () {
+  test('Vietnamese is the default', () {
     expect(AppSettings.fromJson(const {}).language, AppLanguage.vi);
   });
 
-  group('tên nơi bằng tiếng Anh', () {
+  group('English place names', () {
     setUp(() => language = AppLanguage.en);
 
-    test('Việt Nam', () {
+    test('Vietnam', () {
       expect(plainPlaceName('Đà Nẵng'), 'Da Nang');
       expect(plainPlaceName('Đắk Lắk'), 'Dak Lak');
       expect(plainPlaceName('Quận 1'), 'District 1');
@@ -320,7 +316,7 @@ void main() {
       expect(hoiAn.subtitle, 'Da Nang, Vietnam');
     });
 
-    test('gõ tên tiếng Anh thì tìm thấy', () {
+    test('places are found by their English name', () {
       for (final (query, label, country) in const [
         ('hanoi', 'Hanoi', 'Vietnam'),
         ('ho chi minh city', 'Ho Chi Minh City', 'Vietnam'),
@@ -337,7 +333,7 @@ void main() {
       }
     });
 
-    test('mọi nơi có sẵn đều có tên tiếng Anh', () {
+    test('every bundled place has an English name', () {
       final onlyVietnamese = RegExp(
         '[ạảấầẩẫậắằẳẵặẹẻẽếềểễệỉịọỏốồổỗộớờởỡợụủứừửữựỳỵỷỹđơưĐƠƯ]|'
         r'\b(Trạm|Sông|Đảo|Thành|Quận)\b',
@@ -350,7 +346,7 @@ void main() {
       expect(left, isEmpty);
     });
 
-    test('nơi tìm từ mạng giữ tên tiếng Anh sau khi lưu', () {
+    test('online places keep their English name after saving', () {
       const place = Place(
         name: 'Luân Đôn',
         english: 'London',
@@ -365,7 +361,7 @@ void main() {
     });
   });
 
-  test('câu, ngày giờ và con số viết theo tiếng Anh', () {
+  test('sentences, dates and numbers use English formats', () {
     language = AppLanguage.en;
     const units = Units(english);
     final data = report();
@@ -398,7 +394,6 @@ void main() {
   });
 }
 
-/// Mở, cuộn từng màn và soi mọi chữ đang hiện.
 class Sweeper {
   Sweeper(this.tester);
   final WidgetTester tester;
@@ -418,7 +413,6 @@ class Sweeper {
     if (finder.evaluate().isEmpty) {
       await tester.scrollUntilVisible(finder, 200, scrollable: list.last);
     }
-    // Có chữ xuất hiện nhiều lần trên màn hình, lấy chỗ đầu tiên.
     expect(finder, findsWidgets);
     final target = finder.first;
     await Scrollable.ensureVisible(tester.element(target), alignment: 0.5);

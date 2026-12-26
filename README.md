@@ -26,7 +26,7 @@ A weather app built with Flutter and Riverpod, using data from OpenWeather and O
 3. Create `lib/src/api/api_key.dart` containing `const String apiKey = 'your key';`. The file is already in `.gitignore`; don't commit it.
 4. Run `flutter run`.
 
-To view the web version, run `flutter build web --release`, then `python tool/xem_web.py`, and open http://localhost:8765.
+To view the web version, run `flutter build web --release`, then `python tool/serve_web.py`, and open http://localhost:8765.
 
 Run the tests with `flutter test`.
 
@@ -67,11 +67,9 @@ To try it without touching real data:
 | `lib/src/screens` | Screens |
 | `lib/src/widgets` | Cards, charts, sky, map |
 | `assets/data` | City list and land shapes, bundled with the app |
-| `assets/sky` | Cloud and moon images, drawn by `tool/tao_anh_troi.py` |
+| `assets/sky` | Cloud and moon images, drawn by `tool/draw_sky.py` |
 | `tool` | Scripts that draw the sky images and the app icon, and serve the web build |
 | `design` | Screenshots, the design image, and the plugin that builds the Figma file |
-
-Code comments and commit messages are in Vietnamese.
 
 ## Origin
 

@@ -7,7 +7,6 @@ import '../utils/weather_text.dart';
 import 'user_data.dart';
 import 'weather_models.dart';
 
-/// Một thông báo sẽ hiện lúc [at] (giờ máy).
 class PlannedNotice {
   const PlannedNotice(this.id, this.at, this.title, this.body);
   final int id;
@@ -16,8 +15,6 @@ class PlannedNotice {
   final String body;
 }
 
-/// Tính các thông báo từ dự báo mới nhất. Không cần máy chủ, nhưng nếu lâu
-/// không mở app thì nội dung theo dự báo của lần mở gần nhất.
 List<PlannedNotice> planNotices(
   WeatherReport report,
   Place place,
@@ -25,7 +22,6 @@ List<PlannedNotice> planNotices(
   bool onTime = true,
 }) {
   final now = clock();
-  // Máy có thể báo trễ tới 1 tiếng thì phải hẹn sớm hơn, để còn kịp trước mưa.
   final lead = Duration(minutes: onTime ? 30 : 60);
   final units = Units(settings);
   final notices = <PlannedNotice>[];
@@ -116,19 +112,15 @@ class NotificationService {
         AndroidFlutterLocalNotificationsPlugin
       >();
 
-  /// Android đời mới chỉ báo đúng giờ khi người dùng cho phép riêng việc đó,
-  /// nếu không thì có thể trễ tới 1 tiếng.
   Future<bool> canBeOnTime() async {
     if (!isSupported) return true;
     await _init();
     return await _android?.canScheduleExactNotifications() ?? true;
   }
 
-  /// Mở màn cài đặt của máy để cho phép báo đúng giờ.
   Future<void> askToBeOnTime() async =>
       _android?.requestExactAlarmsPermission();
 
-  /// Hỏi quyền gửi thông báo, trả về true nếu được phép.
   Future<bool> requestPermission() async {
     if (!isSupported) return false;
     await _init();
@@ -143,10 +135,8 @@ class NotificationService {
     return await ios?.requestPermissions(alert: true, sound: true) ?? false;
   }
 
-  /// Thay toàn bộ thông báo đang chờ bằng [notices].
   Future<void> replaceAll(List<PlannedNotice> notices, {bool onTime = false}) {
     if (!isSupported) return Future.value();
-    // Xếp hàng để hai lần đặt sát nhau không xen vào nhau.
     return _queue = _queue.then(
       (_) => _replaceAll(notices, onTime),
       onError: (_) {},

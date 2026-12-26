@@ -15,7 +15,6 @@ String syncNote({required bool failed}) => failed
       )
     : tr('Đang đồng bộ', 'Syncing');
 
-/// Tài khoản đang đăng nhập: đăng xuất hoặc xoá.
 class AccountScreen extends ConsumerWidget {
   const AccountScreen({super.key});
 

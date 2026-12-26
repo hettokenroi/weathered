@@ -11,7 +11,6 @@ import '../data/weather_api.dart';
 import 'motion.dart';
 import 'weather_map.dart';
 
-/// Dự báo từng giờ quanh vùng bản đồ đang xem, kèm giờ đang chọn.
 class MapForecast extends ChangeNotifier {
   MapForecast(this._api);
 
@@ -19,10 +18,8 @@ class MapForecast extends ChangeNotifier {
 
   ForecastGrid? grid;
 
-  /// Lần tải gần nhất bị lỗi, bản đồ quay về lớp ảnh của OpenWeather.
   bool failed = false;
 
-  /// Giờ đang xem tính từ lúc này, có thể nằm giữa hai giờ.
   double _hour = 0;
   double get hour => _hour;
   set hour(double value) {
@@ -32,7 +29,6 @@ class MapForecast extends ChangeNotifier {
 
   int get last => (grid?.times.length ?? ForecastGrid.hourCount) - 1;
 
-  /// Thời điểm đang xem.
   DateTime? get time {
     final grid = this.grid;
     return grid?.times.first.add(Duration(minutes: (_hour * 60).round()));
@@ -44,8 +40,6 @@ class MapForecast extends ChangeNotifier {
   bool _closed = false;
   DateTime? _waitUntil;
 
-  /// Tải dự báo nếu vùng [view] chưa có. Tải rộng hơn vùng xem, để kéo bản đồ
-  /// một chút không phải tải lại.
   Future<void> cover(GridArea view) async {
     final area = grid?.area;
     if (area != null &&
@@ -66,7 +60,6 @@ class MapForecast extends ChangeNotifier {
       notifyListeners();
     } on WeatherFailure catch (failure) {
       if (turn != _turn || _closed) return;
-      // Hết lượt hay mất mạng thì nghỉ một lúc rồi mới thử lại.
       _waitUntil = now.add(
         Duration(seconds: failure.kind == FailureKind.limit ? 120 : 8),
       );
@@ -91,7 +84,6 @@ class MapForecast extends ChangeNotifier {
     );
   }
 
-  /// Hình của một giờ, null khi còn đang vẽ.
   ui.Image? image(WeatherLayer layer, int hour) {
     final key = (layer, hour);
     final ready = _images[key];
@@ -126,7 +118,6 @@ class MapForecast extends ChangeNotifier {
   }
 }
 
-/// Vẽ lưới số thành hình nhỏ, chỗ giữa các điểm được làm mượt.
 (Uint8List, int, int) drawGrid(
   ForecastGrid grid,
   WeatherLayer layer,
@@ -136,7 +127,6 @@ class MapForecast extends ChangeNotifier {
   final rows = grid.area.rows, columns = grid.area.columns;
   final width = (columns - 1) * finer + 1, height = (rows - 1) * finer + 1;
 
-  // Đường cong Catmull-Rom qua bốn điểm gần nhất, làm ngang rồi làm dọc.
   double curve(double a, double b, double c, double d, double t) =>
       b +
       0.5 *
@@ -165,7 +155,6 @@ class MapForecast extends ChangeNotifier {
       final color = layer.colorOf(
         curve(across[a + x], across[b + x], across[c + x], across[d + x], t),
       );
-      // Mép vùng mờ dần, không để lộ cạnh thẳng khi kéo bản đồ ra ngoài.
       final edge = math.min(
         math.min(x, width - 1 - x),
         math.min(y, height - 1 - y),
@@ -181,8 +170,6 @@ class MapForecast extends ChangeNotifier {
   return (pixels, width, height);
 }
 
-/// Lớp mưa, nhiệt độ, gió hoặc mây theo giờ đang chọn. Chưa có dự báo thì
-/// hiện ảnh lúc này của OpenWeather.
 class ForecastLayer extends StatelessWidget {
   const ForecastLayer({super.key, required this.forecast, required this.layer});
   final MapForecast forecast;
@@ -201,7 +188,7 @@ class ForecastLayer extends StatelessWidget {
               Stack(fit: StackFit.expand, children: [...previous, ?current]),
           child: ready
               ? IgnorePointer(
-                  key: ValueKey(('dự báo', layer)),
+                  key: ValueKey(('forecast', layer)),
                   child: CustomPaint(
                     size: camera.size,
                     painter: _GridPainter(forecast, layer, camera),
@@ -246,7 +233,6 @@ class _GridPainter extends CustomPainter {
       x(area.east),
       y(area.south),
     );
-    // Điểm ngoài cùng của lưới nằm ở giữa ô màu đầu tiên của hình.
     final cell = Size(
       box.width / (image.width - 1),
       box.height / (image.height - 1),
@@ -280,7 +266,6 @@ class _GridPainter extends CustomPainter {
       old.camera != camera || old.layer != layer || old.forecast != forecast;
 }
 
-/// Vùng bản đồ đang thấy trên màn hình.
 GridArea visibleArea(MapCamera camera) {
   final world = 256 * math.pow(2, camera.zoom).toDouble();
   final origin = camera.pixelOrigin;

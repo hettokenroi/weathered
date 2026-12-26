@@ -2,24 +2,13 @@ import 'dart:convert';
 
 import 'user_data.dart';
 
-/// Dữ liệu lưu theo tài khoản, đúng như nằm trên Firestore:
-///
-///     places: { "10.78,106.70": { name, region, country, lat, lon, order } }
-///     units:  { temp, wind, pressure, rain }
-///
-/// Vị trí của máy, tìm gần đây và thông báo không gửi lên, chỉ nằm trên máy.
-/// Mỗi thành phố là một mục riêng để hai máy cùng thêm thì không đè nhau.
 typedef CloudData = Map<String, Object?>;
 
-/// Nơi cất [CloudData] của từng tài khoản.
 abstract interface class CloudStore {
-  /// Lấy thẳng từ máy chủ, null nếu tài khoản chưa lưu gì.
   Future<CloudData?> load(String uid);
 
-  /// Phát mỗi khi dữ liệu đổi, kể cả do máy khác sửa.
   Stream<CloudData> watch(String uid);
 
-  /// Ghi các mục trong [changes]. Mục là null thì xoá.
   Future<void> save(String uid, CloudData changes);
   Future<void> delete(String uid);
 }
@@ -37,7 +26,6 @@ CloudData toCloud(UserData user) {
   };
 }
 
-/// Đưa dữ liệu của tài khoản vào [user], giữ nguyên phần chỉ có trên máy.
 UserData withCloud(UserData user, CloudData cloud) => user.copyWith(
   places: _places(cloud),
   settings: AppSettings.fromJson({
@@ -46,8 +34,6 @@ UserData withCloud(UserData user, CloudData cloud) => user.copyWith(
   }),
 );
 
-/// Dùng khi vừa đăng nhập trên máy này: theo thứ tự của tài khoản, rồi thêm
-/// thành phố đang có trên máy vào cuối nếu [keepPlaces].
 UserData joinCloud(UserData user, CloudData? cloud, {bool keepPlaces = true}) {
   if (cloud == null) return user;
   final joined = withCloud(user, cloud);
@@ -55,7 +41,6 @@ UserData joinCloud(UserData user, CloudData? cloud, {bool keepPlaces = true}) {
   return joined.copyWith(places: {...joined.places, ...user.places}.toList());
 }
 
-/// Những mục khác nhau giữa hai lần. Mục đã mất thì mang giá trị null.
 CloudData cloudChanges(CloudData before, CloudData after) => {
   for (final part in const ['places', 'units'])
     if (_changes(_map(before, part), _map(after, part)) case final changes
@@ -73,12 +58,10 @@ Map<String, Object?> _changes(
     if (_text(before[key]) != _text(value)) key: value,
 };
 
-/// So sánh theo nội dung, không phụ thuộc thứ tự các trường.
 String _text(Object? value) => jsonEncode(
   value is Map
       ? [
           for (final key in value.keys.cast<String>().toList()..sort())
-            // Firestore có thể trả 21 thay cho 21.0.
             [
               key,
               value[key] is num ? (value[key] as num).toDouble() : value[key],
@@ -95,7 +78,6 @@ Map<String, Object?> _map(CloudData cloud, String key) => switch (cloud[key]) {
 List<Place> _places(CloudData cloud) {
   final found = <(num, Place)>[];
   for (final value in _map(cloud, 'places').values) {
-    // Bỏ qua mục hỏng thay vì làm mất cả danh sách.
     if (value case {
       'name': final String _,
       'lat': final num _,

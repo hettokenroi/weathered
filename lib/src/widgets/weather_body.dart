@@ -25,8 +25,6 @@ import 'zoom_route.dart';
 
 const _bannerHeight = 60.0;
 
-/// Toàn bộ thời tiết của một nơi: nền trời, tên và nhiệt độ thu gọn dần khi
-/// cuộn, rồi tới các thẻ.
 class WeatherBody extends ConsumerStatefulWidget {
   const WeatherBody({
     super.key,
@@ -38,8 +36,6 @@ class WeatherBody extends ConsumerStatefulWidget {
 
   final Place place;
   final WeatherView view;
-
-  /// Phần trên cùng dành cho thanh khác, chưa tính thanh trạng thái.
   final double topInset;
   final double bottomInset;
 
@@ -53,7 +49,6 @@ class _WeatherBodyState extends ConsumerState<WeatherBody> {
   final _mapKey = GlobalKey();
   bool _pulled = false;
 
-  /// Bầu trời chung của trang chính, hoặc của riêng trang này.
   late final _sky = SharedSky.of(context)?.scroll ?? SkyScroll();
 
   @override
@@ -64,8 +59,6 @@ class _WeatherBodyState extends ConsumerState<WeatherBody> {
     );
   }
 
-  /// RefreshIndicator đòi kéo gần nửa màn hình mới tải lại. Ở đây kéo quá đầu
-  /// trang khoảng 70 là đủ, giống trên iPhone.
   bool _onScroll(ScrollNotification notice) {
     if (notice.metrics.axis != Axis.vertical) return false;
     if (notice is ScrollStartNotification) _pulled = false;
@@ -121,7 +114,6 @@ class _WeatherBodyState extends ConsumerState<WeatherBody> {
             key: _refresh,
             onRefresh: () =>
                 ref.read(weatherProvider(widget.place).notifier).refresh(),
-            // Vòng xoay nằm ngay trên tên thành phố.
             edgeOffset: math.max(-6, top - 32),
             displacement: 10,
             color: AppColors.textOnLight,
@@ -235,7 +227,6 @@ class _WeatherBodyState extends ConsumerState<WeatherBody> {
 double _offset(ScrollController scroll) =>
     scroll.hasClients ? scroll.positions.last.pixels : 0;
 
-/// Cắt phần thẻ trôi lên dưới tên thành phố.
 class _BelowHeader extends CustomClipper<Rect> {
   _BelowHeader(this.scroll, this.collapsed, this.expanded)
     : super(reclip: scroll);
@@ -247,7 +238,6 @@ class _BelowHeader extends CustomClipper<Rect> {
   @override
   Rect getClip(Size size) => Rect.fromLTRB(
     0,
-    // Chỉ cắt khi đã cuộn, để vòng tải lại không bị che.
     _offset(scroll) <= 0
         ? 0
         : math.max(collapsed, expanded - _offset(scroll)) - 1,
@@ -294,7 +284,6 @@ class _Header extends StatelessWidget {
       final conditionTop = tempTop + 104 * scale;
       final rangeTop = conditionTop + 27 * scale;
 
-      // Mỗi dòng mờ đi ngay trước khi thẻ bên dưới chạm tới.
       double visible(double lineBottom) =>
           ((bottom - lineBottom - 4) / 22).clamp(0.0, 1.0);
 
@@ -346,7 +335,6 @@ class _Header extends StatelessWidget {
           line(
             tempTop,
             visible(tempTop + 92 * scale),
-            // Dấu độ không tính vào chỗ căn giữa, giống bản thiết kế.
             Text(' ${units.temp(report.temp)}', style: AppText.hugeTemp),
           ),
           line(
@@ -371,7 +359,6 @@ class _Header extends StatelessWidget {
   );
 }
 
-/// Mở nơi đang xem trong Google Maps.
 class _OpenInMaps extends StatelessWidget {
   const _OpenInMaps(this.place);
   final Place place;

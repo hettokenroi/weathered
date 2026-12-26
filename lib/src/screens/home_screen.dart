@@ -21,7 +21,6 @@ import 'places_screen.dart';
 
 const _barHeight = 64.0;
 
-/// Màn chính: vuốt ngang qua vị trí của máy và các thành phố đã lưu.
 class HomeScreen extends ConsumerStatefulWidget {
   const HomeScreen({super.key});
 
@@ -36,7 +35,6 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
   final _sky = SkyScroll();
   late final AppLifecycleListener _lifecycle = AppLifecycleListener(
     onResume: () {
-      // Người dùng có thể vừa đổi quyền trong cài đặt của máy.
       ref.invalidate(onTimeProvider);
       _refreshOld();
     },
@@ -46,18 +44,16 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
   @override
   void initState() {
     super.initState();
-    _lifecycle; // Bắt đầu theo dõi lúc quay lại app.
+    _lifecycle;
     _timer = Timer.periodic(freshFor, (_) => _refreshOld());
     _forgetOldPlaces();
   }
 
-  /// Bỏ dự báo của những nơi chỉ xem thử hoặc đã xoá.
   Future<void> _forgetOldPlaces() async {
-    try {
-      await ref.read(currentPlaceProvider.future);
-    } on LocationFailure {
-      // Không có vị trí thì chỉ giữ các thành phố đã lưu.
-    }
+    await ref
+        .read(currentPlaceProvider.future)
+        .then<void>((_) {})
+        .onError<LocationFailure>((_, _) {});
     if (mounted) await ref.read(weatherCacheProvider).keepOnly(_shownPlaces);
   }
 
@@ -116,7 +112,6 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
     final page = ref.watch(selectedPageProvider).clamp(0, count - 1);
 
     ref.listen(selectedPageProvider, (_, next) {
-      // Màn danh sách chọn thành phố khác: nhảy thẳng tới trang đó.
       WidgetsBinding.instance.addPostFrameCallback((_) {
         if (_pages.hasClients && _pages.page?.round() != next) {
           _pages.jumpToPage(next);
@@ -186,8 +181,6 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
   }
 }
 
-/// Bầu trời chung nằm sau các trang. Vuốt sang nơi khác thì mờ dần qua bầu
-/// trời mới, còn chữ và thẻ trượt đi như thường.
 class _HomeSky extends ConsumerWidget {
   const _HomeSky({required this.place, required this.scroll});
   final Place? place;
@@ -203,11 +196,9 @@ class _HomeSky extends ConsumerWidget {
         ? SkyScene.waiting
         : SkyScene.of(report, place!);
     return AnimatedSwitcher(
-      // Vừa chọn nơi khác trong danh sách thì trang còn bị che, đổi luôn.
       duration: ref.read(homeZoomProvider).value > 0
           ? Duration.zero
           : motion(context, 700),
-      // Nền cũ đứng nguyên phía sau, chỉ nền mới hiện dần lên.
       switchOutCurve: const Threshold(0),
       layoutBuilder: (current, previous) =>
           Stack(fit: StackFit.expand, children: [...previous, ?current]),
@@ -221,7 +212,6 @@ class _HomeSky extends ConsumerWidget {
   }
 }
 
-/// Hai nút tròn và hàng chấm nổi trên nội dung, nhìn xuyên qua được.
 class _BottomBar extends StatelessWidget {
   const _BottomBar({
     required this.page,
@@ -234,12 +224,9 @@ class _BottomBar extends StatelessWidget {
   final int page;
   final int count;
   final bool hasLocation;
-
-  /// Kèm chỗ của nút, để bản đồ nở ra từ đó.
   final ValueChanged<Rect?> onMap;
   final VoidCallback onList;
 
-  // Ba miếng kính dùng chung một lần làm mờ cho nhẹ máy.
   @override
   Widget build(BuildContext context) => BackdropGroup(
     child: Padding(
@@ -325,7 +312,6 @@ class _BottomBar extends StatelessWidget {
       active ? AppColors.textPrimary : const Color(0x73FFFFFF);
 }
 
-/// Miếng kính mờ, thấy lờ mờ nội dung trôi phía sau.
 class _Glass extends StatelessWidget {
   const _Glass({required this.child});
   final Widget child;
@@ -347,7 +333,6 @@ class _Glass extends StatelessWidget {
   );
 }
 
-/// Trang của vị trí máy: tìm vị trí trước rồi mới tải thời tiết.
 class _CurrentPage extends ConsumerWidget {
   const _CurrentPage({required this.bottomInset, required this.onList});
   final double bottomInset;
@@ -405,7 +390,6 @@ String locationHelp(LocationProblem problem) => switch (problem) {
   ),
 };
 
-/// Thời tiết của một nơi, kèm lúc đang tải và lúc lỗi.
 class PlacePage extends ConsumerWidget {
   const PlacePage({
     super.key,

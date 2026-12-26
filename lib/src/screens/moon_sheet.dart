@@ -16,7 +16,6 @@ import '../widgets/moon_view.dart';
 import '../widgets/motion.dart';
 import '../widgets/sheet.dart';
 
-/// Mặt trăng cỡ lớn, kéo thước bên dưới để xem trước hoặc xem lại.
 class MoonSheet extends StatefulWidget {
   const MoonSheet({
     super.key,
@@ -46,7 +45,6 @@ class MoonSheet extends StatefulWidget {
 
 class _MoonSheetState extends State<MoonSheet>
     with SingleTickerProviderStateMixin {
-  /// Số ngày lệch so với lúc này.
   late final _shift = AnimationController.unbounded(vsync: this);
   final _start = clock();
   late DateTime _month = _monthOf(_local(_start));
@@ -74,7 +72,6 @@ class _MoonSheetState extends State<MoonSheet>
   );
 
   void _onMove() {
-    // Mỗi vạch là 3 giờ, đi qua thì rung nhẹ.
     final tick = (_shift.value * 8).round();
     if (tick != _tick) {
       _tick = tick;
@@ -105,7 +102,6 @@ class _MoonSheetState extends State<MoonSheet>
   Widget build(BuildContext context) {
     final time = _time, local = _local(time);
     final moon = MoonState.at(time);
-    // Đổi nửa đêm ở nơi đang xem về giờ thật rồi mới tính lúc mọc, lặn.
     final midnight = DateTime.utc(
       local.year,
       local.month,
@@ -264,7 +260,6 @@ String daysUntil(MoonState moon) {
       : tr('$days ngày', days == 1 ? '1 day' : '$days days');
 }
 
-/// Bảng tên và giá trị, mỗi dòng cách nhau một vạch.
 class _Rows extends StatelessWidget {
   const _Rows(this.rows);
   final List<(String, String)> rows;
@@ -296,13 +291,10 @@ class _Rows extends StatelessWidget {
   );
 }
 
-/// Thước thời gian, vạch dài là nửa đêm, vạch ngắn là 3 giờ.
 class _Ruler extends CustomPainter {
   const _Ruler(this.time, this.fontSize);
   final DateTime time;
   final double fontSize;
-
-  /// Bề ngang của một ngày.
   static const day = 88.0;
 
   @override
@@ -406,7 +398,6 @@ class _Calendar extends StatelessWidget {
             for (var i = 0; i < 7; i++)
               Expanded(
                 child: Text(
-                  // Ngày 5/1/2026 là thứ Hai.
                   shortWeekday(DateTime.utc(2026, 1, 5 + i)),
                   textAlign: TextAlign.center,
                   style: AppText.caption.tertiary,

@@ -1,4 +1,3 @@
-/// Tên tiếng Anh của các nước, theo tên tiếng Việt trong places.json.
 const englishCountries = {
   'Zimbabwe': 'Zimbabwe',
   'Zambia': 'Zambia',
@@ -247,8 +246,6 @@ const englishCountries = {
   'Mayotte': 'Mayotte',
 };
 
-/// Tên tiếng Anh của các thành phố nước ngoài mà tiếng Việt gọi khác hẳn.
-/// Nơi không có ở đây thì hai thứ tiếng viết giống nhau.
 const englishCities = {
   'México': {
     'México': 'Mexico City',

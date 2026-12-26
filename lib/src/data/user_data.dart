@@ -6,7 +6,6 @@ import '../utils/language.dart';
 import 'english_names.dart';
 import 'vietnam.dart';
 
-/// Một nơi xem thời tiết. Hai nơi cách nhau dưới khoảng 1 km coi như một.
 class Place {
   const Place({
     required this.name,
@@ -27,27 +26,18 @@ class Place {
     lon: (json['lon'] as num).toDouble(),
   );
 
-  /// Tên được lưu bằng tiếng Việt. Muốn hiện lên màn hình thì dùng [label].
   final String name;
-
-  /// Tỉnh, thành phố hoặc bang.
   final String region;
   final String country;
-
-  /// Tên tiếng Anh do OpenWeather cho, chỉ có ở nơi tìm từ mạng.
   final String english;
   final double lat;
   final double lon;
-
-  /// Đây là vị trí của máy chứ không phải thành phố đã lưu.
   final bool isCurrent;
 
   String get key => '${lat.toStringAsFixed(2)},${lon.toStringAsFixed(2)}';
 
-  /// Tên theo tiếng đang dùng.
   String get label => tr(name, englishName);
 
-  /// Tỉnh và nước, theo tiếng đang dùng.
   String get subtitle => tr(
     _join([if (region != name) region, country]),
     _join([
@@ -153,8 +143,6 @@ class AppSettings {
   final RainUnit rain;
   final bool rainAlert;
   final bool morningForecast;
-
-  /// Giờ gửi dự báo mỗi sáng, tính bằng phút từ 0 giờ.
   final int morningMinutes;
 
   AppSettings copyWith({
@@ -189,7 +177,6 @@ class AppSettings {
   };
 }
 
-/// Mọi thứ thuộc về người dùng: thành phố đã lưu, cài đặt, tìm gần đây.
 class UserData {
   const UserData({
     this.places = const [],
@@ -238,8 +225,6 @@ class UserData {
   };
 }
 
-/// Cất [UserData] trên máy. Đây luôn là bản app đọc khi mở, tài khoản chỉ
-/// khớp thêm vào (xem state/account.dart).
 class UserStore {
   UserStore(this._prefs);
 

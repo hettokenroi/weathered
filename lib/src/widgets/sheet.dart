@@ -6,7 +6,6 @@ import 'common.dart';
 import 'icons.dart';
 import 'motion.dart';
 
-/// Mở một tấm trượt lên từ đáy, kéo xuống để đóng.
 Future<void> openSheet(
   BuildContext context,
   Widget Function(BuildContext context, ScrollController scroll) builder, {
@@ -40,7 +39,6 @@ Future<void> openSheet(
   );
 }
 
-/// Hàng tên và nút đóng trên đầu tấm.
 class SheetTitle extends StatelessWidget {
   const SheetTitle({super.key, this.art, this.title = ''});
 
@@ -80,7 +78,6 @@ class SheetTitle extends StatelessWidget {
   );
 }
 
-/// Một mục chữ trong tấm: tên mục rồi tới khung chứa nội dung.
 class SheetSection extends StatelessWidget {
   const SheetSection({
     super.key,

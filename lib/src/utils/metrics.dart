@@ -4,7 +4,6 @@ import '../data/weather_models.dart';
 import 'language.dart';
 import 'weather_text.dart';
 
-/// Các loại số liệu xem được từng giờ trong tấm chi tiết.
 enum Metric {
   temperature,
   uv,
@@ -83,7 +82,6 @@ enum Metric {
   };
 }
 
-/// So một ngày với ngày liền trước.
 class DayComparison {
   const DayComparison({
     required this.text,
@@ -93,16 +91,11 @@ class DayComparison {
   });
 
   final String text;
-
-  /// Ngày đang xem rồi tới ngày trước đó.
   final (String, String) names;
   final (String, String) values;
-
-  /// Bề dài của hai thanh, từ 0 đến 1.
   final (double, double) parts;
 }
 
-/// Số liệu một ngày của một loại, đã đổi sang đơn vị người dùng chọn.
 class MetricDay {
   MetricDay(
     this.report,
@@ -116,8 +109,6 @@ class MetricDay {
   final DayForecast day;
   final Metric metric;
   final Units units;
-
-  /// Chỉ dùng cho nhiệt độ.
   final bool feelsLike;
 
   bool get isToday => sameDay(day.date, report.now);
@@ -149,7 +140,6 @@ class MetricDay {
 
   late final List<DayPoint> points = _shown(switch (metric) {
     Metric.temperature => temperaturePoints(report, day, feelsLike: feelsLike),
-    // Kéo đường vẽ tới nửa đêm, lúc đó trời tối nên không đổi.
     Metric.uv => [
       ...uvPoints(report, day).points,
       DayPoint(24, uvPoints(report, day).points.last.value),
@@ -160,12 +150,10 @@ class MetricDay {
     _ => hourPoints(report, day, _raw),
   });
 
-  /// Đường gió giật.
   late final List<DayPoint> second = metric == Metric.wind
       ? _shown(hourPoints(report, day, (hour) => hour.windGust))
       : const [];
 
-  /// OpenWeather chỉ có từng giờ trong 48 giờ tới.
   bool get hasChart => points.length > 1;
 
   late final List<double> ticks = () {
@@ -199,7 +187,6 @@ class MetricDay {
     _ => '${value.round()}',
   };
 
-  /// Giá trị kèm đơn vị, [value] đã đổi đơn vị.
   String text(double value) => switch (metric) {
     Metric.temperature => '${value.round()}°',
     Metric.uv => '${value.round()}  ${uvLevel(value)}',
@@ -216,16 +203,12 @@ class MetricDay {
   double get _average =>
       _values.fold(0.0, (sum, value) => sum + value) / points.length;
 
-  /// Cả ngày gần như không đổi, chỉ cần ghi một số thay vì "14 đến 14".
   bool get _steady => tickText(_low) == tickText(_high);
 
-  /// Số lớn và dòng nhỏ khi chưa chạm vào biểu đồ.
   ({String value, String note}) get headline {
     final range = tr('Trong ngày', 'Range');
     switch (metric) {
       case Metric.temperature:
-        // Mức cao nhất và thấp nhất của ngày do OpenWeather tính sẵn, riêng
-        // cảm nhận thì lấy từ đường vẽ.
         final highText = feelsLike ? tickText(_high) : units.temp(day.max);
         final lowText = feelsLike ? tickText(_low) : units.temp(day.min);
         return isToday
@@ -300,7 +283,6 @@ class MetricDay {
     };
   }
 
-  /// Số lớn và dòng nhỏ ở một giờ đang chạm.
   ({String value, String note}) at(double hour, double value) {
     final time = tr(
       'Lúc ${hourText(hour.round() % 24)}',
@@ -423,7 +405,6 @@ class MetricDay {
     return math.atan2(y, x) * 180 / math.pi % 360;
   }
 
-  /// Con số đại diện để so hai ngày, null nếu thiếu số liệu.
   double? _dayValue(DateTime date) {
     final forecast = report.days
         .where((day) => sameDay(day.date, date))
@@ -475,7 +456,6 @@ class MetricDay {
         : value > other
         ? tr('cao hơn', 'is higher than')
         : tr('thấp hơn', 'is lower than');
-    // Áp suất chỉ chênh vài đơn vị, tính từ 0 thì hai thanh dài như nhau.
     final base = metric == Metric.pressure
         ? math.min(value, other) - 10 * units.settings.pressure.perHpa
         : math.min(0.0, math.min(value, other) - 5);
@@ -494,7 +474,6 @@ class MetricDay {
       text[0].toLowerCase() + text.substring(1);
 }
 
-/// Các vạch chia tròn số, không quá 4 khoảng, phủ hết từ [low] đến [high].
 List<double> niceTicks(
   double low,
   double high, [
@@ -513,7 +492,6 @@ List<double> niceTicks(
   }
 }
 
-/// 1 là đang tăng, -1 là đang giảm, 0 là ổn định, so với 3 giờ tới.
 int pressureTrend(WeatherReport report) {
   final from = report.now.subtract(const Duration(hours: 1));
   final next = report.allHours

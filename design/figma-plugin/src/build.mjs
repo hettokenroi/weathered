@@ -1,4 +1,3 @@
-// Ghép src/ thành code.js cho Figma và preview.html để xem nhanh. Chạy: node src/build.mjs
 import fs from 'node:fs';
 import path from 'node:path';
 import vm from 'node:vm';
@@ -25,7 +24,7 @@ function el(n, dir) {
   if (typeof p.h === 'number') s.push(`height:${p.h}px`);
   if (p.w === 'fill') s.push(dir === 'h' ? 'flex:1 1 0;min-width:0' : 'align-self:stretch');
   if (p.h === 'fill') s.push(dir === 'v' ? 'flex:1 1 0;min-height:0' : 'align-self:stretch');
-  if (p.to && !names.has(p.to)) throw new Error('Sai liên kết: ' + p.to);
+  if (p.to && !names.has(p.to)) throw new Error('Broken link: ' + p.to);
   if (n.k === 't') {
     const t = D.TS[n.style];
     s.push(`font:${WEIGHT[t[0]]} ${t[1]}px/${t[2]}px Inter`, `letter-spacing:${t[3]}px`, `color:${css(p.color || 'text/primary')}`, `white-space:${p.w ? 'pre-wrap' : 'pre'}`);
@@ -46,7 +45,7 @@ function el(n, dir) {
     (function walk(x) { const v = n.ov[x.p.name]; if (v !== undefined && (x.k === 't' || x.k === 'i') && !used.has(x.p.name)) { used.add(x.p.name); if (x.k === 't') x.text = v; else x.icon = v; } (x.c || []).forEach(walk); })(c);
     if (n.ov.$fill) { c.p.fill = n.ov.$fill; used.add('$fill'); }
     if (n.ov.$hide) { c.c = c.c.filter((x) => x.p.name !== n.ov.$hide); used.add('$hide'); }
-    if (used.size !== Object.keys(n.ov).length) throw new Error('Thiếu phần tử trong ' + n.comp);
+    if (used.size !== Object.keys(n.ov).length) throw new Error('Missing element in ' + n.comp);
     Object.assign(c.p, n.p);
     return el(c, dir);
   }
@@ -62,5 +61,5 @@ function el(n, dir) {
   return `<div data-n="${esc(p.name || '')}" style="${s.join(';')}">${n.c.map((c) => el(c, p.dir)).join('')}</div>`;
 }
 const html = D.SCREENS().map((s, i) => { const [x, y] = D.place(i); return `<div class="s" id="s${i}" style="position:absolute;left:${x + 40}px;top:${y + 90}px"><b>${esc(s.p.name)}</b>${el(s, 'v')}</div>`; }).join('\n');
-fs.writeFileSync(path.join(out, 'preview.html'), `<!doctype html><html lang="vi"><meta charset="utf-8"><title>Weather App, bản xem trước</title><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@200;300;400;500;600;700&display=block"><style>body{margin:0;background:#E9ECF2;width:3900px;height:2200px;position:relative}.s>b{position:absolute;top:-44px;left:4px;font:600 20px/27px Inter;color:#1B2130;white-space:nowrap}svg{display:block}</style>${html}</html>`);
+fs.writeFileSync(path.join(out, 'preview.html'), `<!doctype html><html lang="en"><meta charset="utf-8"><title>Weather App preview</title><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@200;300;400;500;600;700&display=block"><style>body{margin:0;background:#E9ECF2;width:3900px;height:2200px;position:relative}.s>b{position:absolute;top:-44px;left:4px;font:600 20px/27px Inter;color:#1B2130;white-space:nowrap}svg{display:block}</style>${html}</html>`);
 console.log('code.js', fs.statSync(path.join(out, 'code.js')).size, 'bytes;', names.size, 'screens');

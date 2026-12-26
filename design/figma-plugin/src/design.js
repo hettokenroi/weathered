@@ -1,9 +1,5 @@
-// Bản thiết kế app Weather. File này chỉ mô tả giao diện, không gọi Figma.
-// figma.js vẽ nó thành layer trong Figma, preview.js vẽ nó thành trang HTML để soát.
-
 const W = 393, H = 852;
 
-// ---------- Màu: tên -> [mã, độ đậm, nơi dùng] ----------
 const FILL = ['FRAME_FILL', 'SHAPE_FILL'];
 const INK = ['TEXT_FILL', 'SHAPE_FILL', 'STROKE_COLOR'];
 const TOK = {
@@ -24,23 +20,21 @@ const TOK = {
   'map/sea': ['12283B', 1, FILL],
 };
 
-// ---------- Kiểu chữ: tên -> [độ đậm, cỡ, cao dòng, giãn chữ] ----------
 const TS = {
-  'Nhiệt độ lớn': ['Extra Light', 98, 104, -4],
-  'Nhiệt độ thẻ': ['Light', 48, 54, -2],
-  'Tên thành phố': ['Regular', 34, 42, -0.6],
-  'Tiêu đề': ['Bold', 30, 38, -0.6],
-  'Số liệu': ['Regular', 32, 40, -0.6],
-  'Tiêu đề nhỏ': ['Semi Bold', 20, 27, -0.3],
-  'Hàng': ['Medium', 18, 25, -0.2],
-  'Nội dung': ['Regular', 16, 24, 0],
-  'Nút': ['Semi Bold', 16, 24, 0],
-  'Phụ': ['Regular', 14, 20, 0],
-  'Phụ đậm': ['Semi Bold', 14, 20, 0],
-  'Chú thích': ['Medium', 12, 16, 0],
+  'Large temperature': ['Extra Light', 98, 104, -4],
+  'Card temperature': ['Light', 48, 54, -2],
+  'City name': ['Regular', 34, 42, -0.6],
+  'Title': ['Bold', 30, 38, -0.6],
+  'Figure': ['Regular', 32, 40, -0.6],
+  'Subtitle': ['Semi Bold', 20, 27, -0.3],
+  'Row': ['Medium', 18, 25, -0.2],
+  'Body': ['Regular', 16, 24, 0],
+  'Button': ['Semi Bold', 16, 24, 0],
+  'Secondary': ['Regular', 14, 20, 0],
+  'Secondary bold': ['Semi Bold', 14, 20, 0],
+  'Caption': ['Medium', 12, 16, 0],
 };
 
-// ---------- Các loại node ----------
 const F = (p, ...c) => ({ k: 'f', p: p, c: c.reduce((a, x) => a.concat(x), []).filter(Boolean) });
 const T = (style, text, p) => ({ k: 't', style: style, text: String(text), p: p || {} });
 const I = (name, size, p) => ({ k: 'i', icon: name, size: size, p: p || {} });
@@ -49,21 +43,19 @@ const E = (p) => ({ k: 'e', p: p });
 const S = (svg, p) => ({ k: 's', svg: svg, p: p || {} });
 const U = (comp, ov, p) => ({ k: 'u', comp: comp, ov: ov || {}, p: p || {} });
 
-// ---------- Icon ----------
 const CLOUD = 'M17.5 19H9a7 7 0 1 1 6.71-9h1.79a4.5 4.5 0 1 1 0 9';
 const MOON = 'M20.985 12.486a9 9 0 1 1-9.473-9.472c.405-.022.617.46.402.803a6 6 0 0 0 8.268 8.268c.344-.215.825-.004.803.401';
 const front = '<path transform="translate(0 4) scale(.88)" d="' + CLOUD + '" fill="#FFFFFF"/>';
 const high = '<path transform="translate(1.2 -3) scale(.9)" d="' + CLOUD + '" fill="#FFFFFF"/>';
 const WX = {
-  'Nắng': '<circle cx="12" cy="12" r="5" fill="#FFC83D"/><path d="M12 2v1.6M12 20.4V22M4.93 4.93l1.1 1.1M17.97 17.97l1.1 1.1M2 12h1.6M20.4 12H22M6.03 17.97l-1.1 1.1M19.07 4.93l-1.1 1.1" stroke="#FFC83D" stroke-width="2" stroke-linecap="round"/>',
-  'Trăng': '<path d="' + MOON + '" fill="#D5DAF3"/>',
-  'Mây': '<path transform="translate(7.4 .8) scale(.68)" d="' + CLOUD + '" fill="#A9B7C9"/>' + front,
-  'Mây nắng': '<circle cx="16" cy="8.5" r="4.6" fill="#FFC83D"/><path d="M16 .9v1.2M8.9 3.2l.9.9M22 8.5h1.3M21 3.2l-.9.9" stroke="#FFC83D" stroke-width="1.7" stroke-linecap="round"/>' + front,
-  'Mây trăng': '<path transform="translate(9 0) scale(.62)" d="' + MOON + '" fill="#D5DAF3"/>' + front,
-  'Mưa': high + '<path d="M7.6 17.4 6.4 21M12.6 17.4 11.4 21M17.6 17.4 16.4 21" stroke="#8AD4FF" stroke-width="1.9" stroke-linecap="round"/>',
-  'Dông': high + '<path d="M13 15.5 9.8 20h2.6l-1 3.4 3.8-4.8h-2.7l1.1-3.1z" fill="#FFC83D"/>',
+  'Sun': '<circle cx="12" cy="12" r="5" fill="#FFC83D"/><path d="M12 2v1.6M12 20.4V22M4.93 4.93l1.1 1.1M17.97 17.97l1.1 1.1M2 12h1.6M20.4 12H22M6.03 17.97l-1.1 1.1M19.07 4.93l-1.1 1.1" stroke="#FFC83D" stroke-width="2" stroke-linecap="round"/>',
+  'Moon': '<path d="' + MOON + '" fill="#D5DAF3"/>',
+  'Clouds': '<path transform="translate(7.4 .8) scale(.68)" d="' + CLOUD + '" fill="#A9B7C9"/>' + front,
+  'Clouds and sun': '<circle cx="16" cy="8.5" r="4.6" fill="#FFC83D"/><path d="M16 .9v1.2M8.9 3.2l.9.9M22 8.5h1.3M21 3.2l-.9.9" stroke="#FFC83D" stroke-width="1.7" stroke-linecap="round"/>' + front,
+  'Clouds and moon': '<path transform="translate(9 0) scale(.62)" d="' + MOON + '" fill="#D5DAF3"/>' + front,
+  'Rain': high + '<path d="M7.6 17.4 6.4 21M12.6 17.4 11.4 21M17.6 17.4 16.4 21" stroke="#8AD4FF" stroke-width="1.9" stroke-linecap="round"/>',
+  'Thunderstorm': high + '<path d="M13 15.5 9.8 20h2.6l-1 3.4 3.8-4.8h-2.7l1.1-3.1z" fill="#FFC83D"/>',
 };
-// Bộ icon giao diện Lucide (giấy phép ISC, dùng miễn phí)
 const UI = {
   search: 'm21 21-4.34-4.34|M19 11a8 8 0 1 1-16 0 8 8 0 0 1 16 0z',
   sunrise: 'M12 3v6|M16 17a4 4 0 0 0-8 0|m19.07 9.93-1.41 1.41|M2 17h2|M20 17h2|M22 21H2|m4.93 9.93 1.41 1.41|m9 6 3-3 3 3',
@@ -98,7 +90,6 @@ const iconSvg = (n, color, size) => isWx(n)
   : '<svg width="' + (size || UI_SIZE) + '" height="' + (size || UI_SIZE) + '" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg"><g stroke="' + (color || '#FFFFFF') + '" stroke-width="' + (n === 'more' || n === 'list' ? 2.4 : 2) + '" stroke-linecap="round" stroke-linejoin="round">' +
     UI[n].split('|').map((d) => '<path d="' + d + '"/>').join('') + '</g></svg>';
 
-// ---------- Bầu trời ----------
 const SKY = {
   rain: { g: [['26344D', 1, 0], ['3C4D6C', 1, 0.5], ['56678A', 1, 1]] },
   sun: { g: [['1B5DAE', 1, 0], ['3581CE', 1, 0.55], ['5B9FDD', 1, 1]] },
@@ -112,27 +103,26 @@ const rnd = () => { seed = (seed * 16807) % 2147483647; return seed / 2147483647
 const rainFx = (h, n) => {
   let d = '';
   for (let i = 0; i < n; i++) { const x = Math.round(rnd() * (W + 40)), y = Math.round(rnd() * (h - 24)), l = 10 + Math.round(rnd() * 10); d += 'M' + x + ' ' + y + 'l' + -Math.round(l * 0.25) + ' ' + l; }
-  return S('<svg width="' + W + '" height="' + h + '" viewBox="0 0 ' + W + ' ' + h + '" fill="none" xmlns="http://www.w3.org/2000/svg"><path d="' + d + '" stroke="#DCEBFF" stroke-opacity=".26" stroke-width="1.2" stroke-linecap="round"/></svg>', { abs: [0, 0], w: W, h: h, name: 'Mưa rơi' });
+  return S('<svg width="' + W + '" height="' + h + '" viewBox="0 0 ' + W + ' ' + h + '" fill="none" xmlns="http://www.w3.org/2000/svg"><path d="' + d + '" stroke="#DCEBFF" stroke-opacity=".26" stroke-width="1.2" stroke-linecap="round"/></svg>', { abs: [0, 0], w: W, h: h, name: 'Rainfall' });
 };
 const starFx = (h, n) => {
   let c = '';
   for (let i = 0; i < n; i++) c += '<circle cx="' + Math.round(rnd() * W) + '" cy="' + Math.round(rnd() * h) + '" r="' + (0.6 + rnd() * 0.9).toFixed(1) + '" fill="#FFFFFF" fill-opacity="' + (0.35 + rnd() * 0.5).toFixed(2) + '"/>';
-  return S('<svg width="' + W + '" height="' + h + '" viewBox="0 0 ' + W + ' ' + h + '" fill="none" xmlns="http://www.w3.org/2000/svg">' + c + '</svg>', { abs: [0, 0], w: W, h: h, name: 'Sao' });
+  return S('<svg width="' + W + '" height="' + h + '" viewBox="0 0 ' + W + ' ' + h + '" fill="none" xmlns="http://www.w3.org/2000/svg">' + c + '</svg>', { abs: [0, 0], w: W, h: h, name: 'Stars' });
 };
 const cloudFx = (hex, a) => [
-  E({ name: 'Mây nền', abs: [-120, 40], w: 330, h: 130, fill: [hex, a], blur: 50 }),
-  E({ name: 'Mây nền', abs: [170, 120], w: 340, h: 150, fill: [hex, a * 0.8], blur: 60 }),
+  E({ name: 'Background cloud', abs: [-120, 40], w: 330, h: 130, fill: [hex, a], blur: 50 }),
+  E({ name: 'Background cloud', abs: [170, 120], w: 340, h: 150, fill: [hex, a * 0.8], blur: 60 }),
 ];
 const fx = {
   rain: () => cloudFx('9DB0CF', 0.28).concat(rainFx(560, 70)),
-  sun: () => [E({ name: 'Quầng nắng', abs: [262, 40], w: 220, h: 220, fill: ['FFE9A8', 0.5], blur: 70 }), E({ name: 'Mặt trời', abs: [330, 96], w: 104, h: 104, fill: ['FFF3CC', 0.95], blur: 16 })],
+  sun: () => [E({ name: 'Sun glow', abs: [262, 40], w: 220, h: 220, fill: ['FFE9A8', 0.5], blur: 70 }), E({ name: 'Sun disc', abs: [330, 96], w: 104, h: 104, fill: ['FFF3CC', 0.95], blur: 16 })],
   night: () => [starFx(420, 60)].concat(cloudFx('7C89C4', 0.16)),
   cloudNight: () => cloudFx('8B9BBD', 0.24),
-  dawn: () => [E({ name: 'Bình minh', abs: [30, 620], w: 340, h: 240, fill: ['FFC98A', 0.34], blur: 80 })],
+  dawn: () => [E({ name: 'Sunrise glow', abs: [30, 620], w: 340, h: 240, fill: ['FFC98A', 0.34], blur: 80 })],
   sheet: () => [],
 };
 
-// ---------- Thang màu nhiệt độ ----------
 const RAMP = [[8, [88, 180, 240]], [20, [134, 217, 140]], [28, [255, 200, 61]], [36, [255, 122, 58]]];
 const tempHex = (t) => {
   let i = 0; while (i < RAMP.length - 2 && t > RAMP[i + 1][0]) i++;
@@ -140,151 +130,145 @@ const tempHex = (t) => {
   return a[1].map((v, j) => Math.round(v + (b[1][j] - v) * q).toString(16).padStart(2, '0')).join('').toUpperCase();
 };
 
-// ---------- Component ----------
 const NB = '\u00A0';
 const COMP = {};
-COMP['Thanh trạng thái'] = F({ dir: 'h', w: W, h: 50, pad: [14, 24, 0, 28], just: 'between', align: 'center' },
-  T('Phụ đậm', '17:45', { name: 'Giờ' }),
-  S('<svg width="66" height="14" viewBox="0 0 66 14" fill="none" xmlns="http://www.w3.org/2000/svg"><path d="M1 10h2v3H1zM5 7h2v6H5zM9 4h2v9H9zM13 1h2v12h-2z" fill="#fff"/><path d="M22 5.5a9 9 0 0 1 12 0M24.6 8.6a5 5 0 0 1 6.8 0" stroke="#fff" stroke-width="1.8" stroke-linecap="round"/><circle cx="28" cy="11.6" r="1.4" fill="#fff"/><rect x="41.6" y="1.6" width="20" height="10.8" rx="3" stroke="#fff" stroke-opacity=".6" stroke-width="1.2"/><rect x="43.6" y="3.6" width="13" height="6.8" rx="1.4" fill="#fff"/><path d="M63.4 5v4" stroke="#fff" stroke-opacity=".6" stroke-width="1.6" stroke-linecap="round"/></svg>', { w: 66, h: 14, name: 'Sóng, wifi, pin' }));
+COMP['Status bar'] = F({ dir: 'h', w: W, h: 50, pad: [14, 24, 0, 28], just: 'between', align: 'center' },
+  T('Secondary bold', '17:45', { name: 'Hour' }),
+  S('<svg width="66" height="14" viewBox="0 0 66 14" fill="none" xmlns="http://www.w3.org/2000/svg"><path d="M1 10h2v3H1zM5 7h2v6H5zM9 4h2v9H9zM13 1h2v12h-2z" fill="#fff"/><path d="M22 5.5a9 9 0 0 1 12 0M24.6 8.6a5 5 0 0 1 6.8 0" stroke="#fff" stroke-width="1.8" stroke-linecap="round"/><circle cx="28" cy="11.6" r="1.4" fill="#fff"/><rect x="41.6" y="1.6" width="20" height="10.8" rx="3" stroke="#fff" stroke-opacity=".6" stroke-width="1.2"/><rect x="43.6" y="3.6" width="13" height="6.8" rx="1.4" fill="#fff"/><path d="M63.4 5v4" stroke="#fff" stroke-opacity=".6" stroke-width="1.6" stroke-linecap="round"/></svg>', { w: 66, h: 14, name: 'Signal, wifi, battery' }));
 
-COMP['Thanh dưới'] = F({ dir: 'h', w: W, h: 80, pad: [0, 12, 20, 12], just: 'between', align: 'center', fill: ['1A2337', 0.55], bgBlur: 24 },
-  R({ name: 'Viền', abs: [0, 0], w: W, h: 1, fill: 'card/divider' }),
-  F({ name: 'Nút bản đồ', dir: 'h', w: 48, h: 48, align: 'center', just: 'center', to: 'Bản đồ' }, I('map', 24)),
-  F({ name: 'Trang', dir: 'h', gap: 8, align: 'center' }, I('navigation', 12), E({ w: 7, h: 7, fill: 'text/tertiary' }), E({ w: 7, h: 7, fill: 'text/tertiary' }), E({ w: 7, h: 7, fill: 'text/tertiary' })),
-  F({ name: 'Nút danh sách', dir: 'h', w: 48, h: 48, align: 'center', just: 'center', to: 'Danh sách thành phố' }, I('list', 24)));
+COMP['Bottom bar'] = F({ dir: 'h', w: W, h: 80, pad: [0, 12, 20, 12], just: 'between', align: 'center', fill: ['1A2337', 0.55], bgBlur: 24 },
+  R({ name: 'Border', abs: [0, 0], w: W, h: 1, fill: 'card/divider' }),
+  F({ name: 'Map button', dir: 'h', w: 48, h: 48, align: 'center', just: 'center', to: 'Map' }, I('map', 24)),
+  F({ name: 'Page', dir: 'h', gap: 8, align: 'center' }, I('navigation', 12), E({ w: 7, h: 7, fill: 'text/tertiary' }), E({ w: 7, h: 7, fill: 'text/tertiary' }), E({ w: 7, h: 7, fill: 'text/tertiary' })),
+  F({ name: 'List button', dir: 'h', w: 48, h: 48, align: 'center', just: 'center', to: 'City list' }, I('list', 24)));
 
-COMP['Giờ'] = F({ dir: 'v', w: 58, gap: 4, align: 'center' },
-  T('Phụ đậm', '18 giờ', { name: 'Giờ' }),
-  F({ name: 'Biểu tượng', dir: 'v', align: 'center', h: 46 }, I('Mưa', 28, { name: 'Icon' }), T('Chú thích', '20%', { name: 'Khả năng mưa', color: 'accent/rain' })),
-  T('Hàng', '30°', { name: 'Nhiệt độ' }));
+COMP['Hour'] = F({ dir: 'v', w: 58, gap: 4, align: 'center' },
+  T('Secondary bold', '18:00', { name: 'Hour' }),
+  F({ name: 'Symbol', dir: 'v', align: 'center', h: 46 }, I('Rain', 28, { name: 'Icon' }), T('Caption', '20%', { name: 'Chance of rain', color: 'accent/rain' })),
+  T('Row', '30°', { name: 'Temperature' }));
 
-COMP['Thẻ thành phố'] = F({ dir: 'h', w: 361, h: 116, pad: [14, 18, 14, 18], just: 'between', radius: 22, fill: SKY.rain, clip: true },
-  F({ name: 'Trái', dir: 'v', h: 'fill', just: 'between' },
-    F({ name: 'Tên', dir: 'v' }, T('Tiêu đề nhỏ', 'Hà Nội', { name: 'Thành phố' }), T('Chú thích', '17:45', { name: 'Phụ đề', color: 'text/secondary' })),
-    T('Phụ', 'Nhiều mây', { name: 'Trạng thái', color: 'text/primary' })),
-  F({ name: 'Phải', dir: 'v', h: 'fill', just: 'between', align: 'end' },
-    T('Nhiệt độ thẻ', '18°', { name: 'Nhiệt độ' }),
-    T('Phụ', 'C:19°  T:15°', { name: 'Cao thấp', color: 'text/primary' })));
+COMP['City card'] = F({ dir: 'h', w: 361, h: 116, pad: [14, 18, 14, 18], just: 'between', radius: 22, fill: SKY.rain, clip: true },
+  F({ name: 'Left', dir: 'v', h: 'fill', just: 'between' },
+    F({ name: 'Name', dir: 'v' }, T('Subtitle', 'Hanoi', { name: 'City' }), T('Caption', '17:45', { name: 'Local time', color: 'text/secondary' })),
+    T('Secondary', 'Cloudy', { name: 'Condition', color: 'text/primary' })),
+  F({ name: 'Right', dir: 'v', h: 'fill', just: 'between', align: 'end' },
+    T('Card temperature', '18°', { name: 'Temperature' }),
+    T('Secondary', 'H:19°  L:15°', { name: 'High and low', color: 'text/primary' })));
 
-COMP['Hàng cài đặt'] = F({ dir: 'h', w: 361, h: 54, pad: [0, 12, 0, 16], gap: 10, align: 'center' },
-  T('Nội dung', 'Nhiệt độ', { name: 'Nhãn', w: 'fill' }),
-  T('Nội dung', '°C', { name: 'Giá trị', color: 'text/tertiary' }),
-  I('chevron', 18, { name: 'Mũi tên', color: 'text/tertiary' }));
-const toggle = (on) => F({ dir: 'free', w: 50, h: 30, radius: 15, fill: on ? 'accent/action' : 'surface/raised' }, E({ name: 'Nút gạt', abs: [on ? 22 : 2, 2], w: 26, h: 26, fill: 'text/primary' }));
-COMP['Công tắc bật'] = toggle(true);
-COMP['Công tắc tắt'] = toggle(false);
-COMP['Nút chính'] = F({ dir: 'h', w: 329, h: 52, radius: 16, align: 'center', just: 'center', gap: 10, fill: 'text/primary' }, T('Nút', 'Tiếp tục', { name: 'Chữ', color: ['14213D', 1] }));
-COMP['Nút phụ'] = F({ dir: 'h', w: 329, h: 52, radius: 16, align: 'center', just: 'center', gap: 10, fill: ['0A1524', 0.42] }, T('Nút', 'Để sau', { name: 'Chữ' }));
+COMP['Settings row'] = F({ dir: 'h', w: 361, h: 54, pad: [0, 12, 0, 16], gap: 10, align: 'center' },
+  T('Body', 'Temperature', { name: 'Label', w: 'fill' }),
+  T('Body', '°C', { name: 'Value', color: 'text/tertiary' }),
+  I('chevron', 18, { name: 'Arrow', color: 'text/tertiary' }));
+const toggle = (on) => F({ dir: 'free', w: 50, h: 30, radius: 15, fill: on ? 'accent/action' : 'surface/raised' }, E({ name: 'Knob', abs: [on ? 22 : 2, 2], w: 26, h: 26, fill: 'text/primary' }));
+COMP['Switch on'] = toggle(true);
+COMP['Switch off'] = toggle(false);
+COMP['Primary button'] = F({ dir: 'h', w: 329, h: 52, radius: 16, align: 'center', just: 'center', gap: 10, fill: 'text/primary' }, T('Button', 'Continue', { name: 'Text', color: ['14213D', 1] }));
+COMP['Secondary button'] = F({ dir: 'h', w: 329, h: 52, radius: 16, align: 'center', just: 'center', gap: 10, fill: ['0A1524', 0.42] }, T('Button', 'Later', { name: 'Text' }));
 
-// ---------- Khối dùng chung ----------
-const status = (time) => U('Thanh trạng thái', time ? { 'Giờ': time } : {});
-const toolbar = (p) => U('Thanh dưới', {}, p || { abs: [0, H - 80] });
-const label = (icon, text) => F({ name: 'Nhãn thẻ', dir: 'h', gap: 6, align: 'center' }, I(icon, 15, { color: 'text/secondary' }), T('Chú thích', text, { color: 'text/secondary' }));
-const line = () => R({ name: 'Đường kẻ', w: 'fill', h: 1, fill: 'card/divider' });
+const status = (time) => U('Status bar', time ? { 'Hour': time } : {});
+const toolbar = (p) => U('Bottom bar', {}, p || { abs: [0, H - 80] });
+const label = (icon, text) => F({ name: 'Card label', dir: 'h', gap: 6, align: 'center' }, I(icon, 15, { color: 'text/secondary' }), T('Caption', text, { color: 'text/secondary' }));
+const line = () => R({ name: 'Divider', w: 'fill', h: 1, fill: 'card/divider' });
 const card = (name, p, ...c) => F(Object.assign({ name: name, dir: 'v', w: 'fill', pad: 16, gap: 12, radius: 20, fill: 'card/fill', bgBlur: 24 }, p), ...c);
 const tile = (name, icon, title, value, mid, note, p) => card(name, Object.assign({ h: 172, just: 'between', gap: 0, pad: [14, 14, 14, 16] }, p),
-  F({ name: 'Trên', dir: 'v', w: 'fill', gap: 6 }, label(icon, title), value && T('Số liệu', value), mid),
-  note && T('Phụ', note, { w: 'fill' }));
-const pair = (a, b) => F({ name: 'Hai ô', dir: 'h', w: 'fill', gap: 10 }, a, b);
+  F({ name: 'Top', dir: 'v', w: 'fill', gap: 6 }, label(icon, title), value && T('Figure', value), mid),
+  note && T('Secondary', note, { w: 'fill' }));
+const pair = (a, b) => F({ name: 'Tile pair', dir: 'h', w: 'fill', gap: 10 }, a, b);
 const screen = (name, sky, p, ...c) => {
   const o = Object.assign({ name: name, dir: 'v', w: W, h: H, fill: SKY[sky] || sky, clip: true, radius: 36 }, p);
   return F(o, ...(fx[sky] ? fx[sky]() : []).concat(...c));
 };
-const body = (p, ...c) => F(Object.assign({ name: 'Nội dung', dir: 'v', w: 'fill', gap: 10, pad: [0, 16, 0, 16] }, p), ...c);
-const header = (o) => F({ name: 'Đầu trang', dir: 'v', w: 'fill', align: 'center', pad: [22, 0, 30, 0] },
-  o.loc && F({ name: 'Vị trí', dir: 'h', gap: 5, align: 'center' }, I('navigation', 11), T('Chú thích', 'Vị trí của tôi')),
-  T('Tên thành phố', o.place),
-  T('Nhiệt độ lớn', ' ' + o.temp + '°'),
-  T('Tiêu đề nhỏ', o.cond),
-  T('Tiêu đề nhỏ', 'C:' + o.hi + '°  T:' + o.lo + '°'));
-const hourly = (text, rows) => card('Theo giờ', { pad: [14, 0, 14, 16], to: 'Chi tiết nhiệt độ' },
-  F({ name: 'Tóm tắt', dir: 'v', w: 'fill', gap: 12, pad: [0, 16, 0, 0] }, T('Phụ', text, { w: 'fill' }), line()),
-  F({ name: 'Các giờ', dir: 'h', w: 'fill', gap: 0, clip: true }, rows.map((r) => U('Giờ', { 'Giờ': r[0], 'Icon': r[1], 'Khả năng mưa': r[2] ? r[2] + '%' : NB, 'Nhiệt độ': r[3] }))));
+const body = (p, ...c) => F(Object.assign({ name: 'Body', dir: 'v', w: 'fill', gap: 10, pad: [0, 16, 0, 16] }, p), ...c);
+const header = (o) => F({ name: 'Header', dir: 'v', w: 'fill', align: 'center', pad: [22, 0, 30, 0] },
+  o.loc && F({ name: 'Location', dir: 'h', gap: 5, align: 'center' }, I('navigation', 11), T('Caption', 'My Location')),
+  T('City name', o.place),
+  T('Large temperature', ' ' + o.temp + '°'),
+  T('Subtitle', o.cond),
+  T('Subtitle', 'H:' + o.hi + '°  L:' + o.lo + '°'));
+const hourly = (text, rows) => card('Hourly', { pad: [14, 0, 14, 16], to: 'Temperature details' },
+  F({ name: 'Summary', dir: 'v', w: 'fill', gap: 12, pad: [0, 16, 0, 0] }, T('Secondary', text, { w: 'fill' }), line()),
+  F({ name: 'Hours', dir: 'h', w: 'fill', gap: 0, clip: true }, rows.map((r) => U('Hour', { 'Hour': r[0], 'Icon': r[1], 'Chance of rain': r[2] ? r[2] + '%' : NB, 'Temperature': r[3] }))));
 
-const DAYS = [['Hôm nay', 'Mưa', 82, 27, 33], ['Thứ Bảy', 'Mưa', 55, 26, 34], ['Chủ nhật', 'Mây nắng', 0, 24, 34], ['Thứ Hai', 'Mây', 0, 22, 33], ['Thứ Ba', 'Mây', 0, 25, 34], ['Thứ Tư', 'Mây nắng', 0, 26, 34], ['Thứ Năm', 'Mây', 0, 25, 33], ['Thứ Sáu', 'Mưa', 60, 26, 35]];
-const SUNNY = [['Hôm nay', 'Nắng', 0, 24, 32], ['Thứ Bảy', 'Nắng', 0, 24, 32], ['Chủ nhật', 'Mây nắng', 0, 23, 31], ['Thứ Hai', 'Mây nắng', 0, 22, 31]];
+const DAYS = [['Today', 'Rain', 82, 27, 33], ['Sat', 'Rain', 55, 26, 34], ['Sun', 'Clouds and sun', 0, 24, 34], ['Mon', 'Clouds', 0, 22, 33], ['Tue', 'Clouds', 0, 25, 34], ['Wed', 'Clouds and sun', 0, 26, 34], ['Thu', 'Clouds', 0, 25, 33], ['Fri', 'Rain', 60, 26, 35]];
+const SUNNY = [['Today', 'Sun', 0, 24, 32], ['Sat', 'Sun', 0, 24, 32], ['Sun', 'Clouds and sun', 0, 23, 31], ['Mon', 'Clouds and sun', 0, 22, 31]];
 const TRACK = 98;
 const dayRow = (d, now, lo, hi) => {
   const x = (t) => Math.round((t - lo) / (hi - lo) * TRACK);
   return F({ name: d[0], dir: 'h', w: 'fill', h: 50, gap: 9, align: 'center' },
-    T('Hàng', d[0], { w: 82 }),
-    F({ name: 'Biểu tượng', dir: 'v', w: 36, align: 'center' }, I(d[1], 26), d[2] ? T('Chú thích', d[2] + '%', { color: 'accent/rain' }) : null),
-    T('Hàng', d[3] + '°', { w: 36, align: 'right', color: 'text/secondary' }),
-    F({ name: 'Thanh nhiệt độ', dir: 'free', w: TRACK, h: 5, radius: 3, fill: 'card/track' },
-      R({ name: 'Khoảng', abs: [x(d[3]), 0], w: Math.max(6, x(d[4]) - x(d[3])), h: 5, radius: 3, fill: { g: [[tempHex(d[3]), 1, 0], [tempHex(d[4]), 1, 1]], dir: 'h' } }),
-      now != null && E({ name: 'Bây giờ', abs: [x(now) - 4, -1.5], w: 8, h: 8, fill: 'text/primary', stroke: ['2A3853', 1], sw: 1.5 })),
-    T('Hàng', d[4] + '°', { w: 36, align: 'right' }));
+    T('Row', d[0], { w: 82 }),
+    F({ name: 'Symbol', dir: 'v', w: 36, align: 'center' }, I(d[1], 26), d[2] ? T('Caption', d[2] + '%', { color: 'accent/rain' }) : null),
+    T('Row', d[3] + '°', { w: 36, align: 'right', color: 'text/secondary' }),
+    F({ name: 'Temperature bar', dir: 'free', w: TRACK, h: 5, radius: 3, fill: 'card/track' },
+      R({ name: 'Range', abs: [x(d[3]), 0], w: Math.max(6, x(d[4]) - x(d[3])), h: 5, radius: 3, fill: { g: [[tempHex(d[3]), 1, 0], [tempHex(d[4]), 1, 1]], dir: 'h' } }),
+      now != null && E({ name: 'Now', abs: [x(now) - 4, -1.5], w: 8, h: 8, fill: 'text/primary', stroke: ['2A3853', 1], sw: 1.5 })),
+    T('Row', d[4] + '°', { w: 36, align: 'right' }));
 };
 const daily = (n, days, now) => {
   const rows = [], all = days || DAYS, lo = Math.min.apply(null, all.map((d) => d[3])), hi = Math.max.apply(null, all.map((d) => d[4]));
   all.slice(0, n || 8).forEach((d, i) => { rows.push(line()); rows.push(dayRow(d, i === 0 ? now || 30 : null, lo, hi)); });
-  return card('Dự báo 8 ngày', { gap: 0, pad: [14, 16, 4, 16], to: 'Chi tiết nhiệt độ' }, F({ name: 'Đầu thẻ', dir: 'h', pad: [0, 0, 12, 0] }, label('calendar', 'Dự báo 8 ngày')), rows);
+  return card('8-day forecast', { gap: 0, pad: [14, 16, 4, 16], to: 'Temperature details' }, F({ name: 'Card header', dir: 'h', pad: [0, 0, 12, 0] }, label('calendar', '8-day forecast')), rows);
 };
-const scaleBar = (w, stops, at) => F({ name: 'Thang đo', dir: 'free', w: w, h: 6, radius: 3, fill: { g: stops, dir: 'h' } },
-  E({ name: 'Mức hiện tại', abs: [Math.round(Math.max(0, Math.min(1, at)) * (w - 10)), -2], w: 10, h: 10, fill: 'text/primary', stroke: ['2A3853', 1], sw: 2 }));
+const scaleBar = (w, stops, at) => F({ name: 'Scale', dir: 'free', w: w, h: 6, radius: 3, fill: { g: stops, dir: 'h' } },
+  E({ name: 'Current level', abs: [Math.round(Math.max(0, Math.min(1, at)) * (w - 10)), -2], w: 10, h: 10, fill: 'text/primary', stroke: ['2A3853', 1], sw: 2 }));
 const AQI = [['5BD27B', 1, 0], ['F4D74A', 1, 0.3], ['FF9A3D', 1, 0.55], ['EF4E5B', 1, 0.8], ['9C4BD1', 1, 1]];
-const air = () => card('Chất lượng không khí', { gap: 8 }, label('leaf', 'Chất lượng không khí'), T('Tiêu đề nhỏ', 'Khá'),
-  T('Phụ', 'Bụi mịn PM2.5 là 9,4 µg/m³. Có thể hoạt động ngoài trời bình thường.', { w: 'fill' }), F({ name: 'Khoảng cách', dir: 'v', h: 4, w: 10 }), scaleBar(329, AQI, 0.3));
+const air = () => card('Air quality', { gap: 8 }, label('leaf', 'Air quality'), T('Subtitle', 'Moderate'),
+  T('Secondary', 'PM2.5 is 9.4 µg/m³. Outdoor activities are fine.', { w: 'fill' }), F({ name: 'Spacer', dir: 'v', h: 4, w: 10 }), scaleBar(329, AQI, 0.3));
 
-// ---------- Bản đồ ----------
-const land = (vb, w, h) => S('<svg width="' + w + '" height="' + h + '" viewBox="' + vb + '" fill="none" xmlns="http://www.w3.org/2000/svg"><path d="' + MAP.KHM + MAP.LAO + '" fill="#263D49"/><path d="' + MAP.VNM + '" fill="#35545F" stroke="#7E9AA3" stroke-opacity=".6" stroke-width="1"/></svg>', { abs: [0, 0], w: w, h: h, name: 'Đất liền' });
-const blob = (x, y, w, h, hex, a, b) => E({ name: 'Vùng mưa', abs: [x, y], w: w, h: h, fill: [hex, a], blur: b });
+const land = (vb, w, h) => S('<svg width="' + w + '" height="' + h + '" viewBox="' + vb + '" fill="none" xmlns="http://www.w3.org/2000/svg"><path d="' + MAP.KHM + MAP.LAO + '" fill="#263D49"/><path d="' + MAP.VNM + '" fill="#35545F" stroke="#7E9AA3" stroke-opacity=".6" stroke-width="1"/></svg>', { abs: [0, 0], w: w, h: h, name: 'Land' });
+const blob = (x, y, w, h, hex, a, b) => E({ name: 'Rain area', abs: [x, y], w: w, h: h, fill: [hex, a], blur: b });
 const rainArea = (dx, dy) => [blob(110 + dx, 350 + dy, 170, 120, '49B6E8', 0.55, 24), blob(150 + dx, 378 + dy, 90, 68, '3F7BFF', 0.7, 16), blob(178 + dx, 396 + dy, 34, 28, 'F2C94C', 0.8, 9)];
-const mapCard = () => card('Lượng mưa trên bản đồ', { to: 'Bản đồ' }, label('umbrella', 'Lượng mưa'),
-  F({ name: 'Bản đồ nhỏ', dir: 'free', w: 329, h: 190, radius: 12, clip: true, fill: 'map/sea' }, land('26 328 329 190', 329, 190), rainArea(-26, -328),
-    F({ name: 'TP. Hồ Chí Minh', dir: 'h', abs: [108, 80], pad: [5, 10, 5, 10], gap: 6, align: 'center', radius: 14, fill: 'text/primary' }, T('Phụ đậm', '30°', { color: ['14213D', 1] }), T('Chú thích', 'TP. Hồ Chí Minh', { color: ['14213D', 1] }))));
+const mapCard = () => card('Precipitation map', { to: 'Map' }, label('umbrella', 'Precipitation'),
+  F({ name: 'Small map', dir: 'free', w: 329, h: 190, radius: 12, clip: true, fill: 'map/sea' }, land('26 328 329 190', 329, 190), rainArea(-26, -328),
+    F({ name: 'Ho Chi Minh City', dir: 'h', abs: [108, 80], pad: [5, 10, 5, 10], gap: 6, align: 'center', radius: 14, fill: 'text/primary' }, T('Secondary bold', '30°', { color: ['14213D', 1] }), T('Caption', 'Ho Chi Minh City', { color: ['14213D', 1] }))));
 
-// ---------- Hình nhỏ trong các ô ----------
 const svg = (w, h, inner) => '<svg width="' + w + '" height="' + h + '" viewBox="0 0 ' + w + ' ' + h + '" fill="none" xmlns="http://www.w3.org/2000/svg">' + inner + '</svg>';
 const sunArc = () => {
   const w = 142, h = 52, noon = 11.87, now = 17.75, y = (t) => 27 - 22 * Math.cos((t - noon) / 12 * Math.PI), x = (t) => t / 24 * w;
   let d = ''; for (let t = 0; t <= 24; t += 1) d += (t ? 'L' : 'M') + x(t).toFixed(1) + ' ' + y(t).toFixed(1);
-  return S(svg(w, h, '<path d="' + d + '" stroke="#fff" stroke-opacity=".45" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/><path d="M0 25.5h' + w + '" stroke="#fff" stroke-opacity=".6"/><circle cx="' + x(now).toFixed(1) + '" cy="' + y(now).toFixed(1) + '" r="5" fill="#FFC83D" stroke="#2A3853" stroke-width="1.5"/>'), { w: w, h: h, name: 'Đường đi của mặt trời' });
+  return S(svg(w, h, '<path d="' + d + '" stroke="#fff" stroke-opacity=".45" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/><path d="M0 25.5h' + w + '" stroke="#fff" stroke-opacity=".6"/><circle cx="' + x(now).toFixed(1) + '" cy="' + y(now).toFixed(1) + '" r="5" fill="#FFC83D" stroke="#2A3853" stroke-width="1.5"/>'), { w: w, h: h, name: 'Sun path' });
 };
 const pressure = () => {
   let t = '';
   for (let i = 0; i <= 30; i++) { const a = (-225 + i * 9) * Math.PI / 180, on = Math.abs(i - 15) < 1; t += '<path d="M' + (59 + 43 * Math.cos(a)).toFixed(1) + ' ' + (52 + 43 * Math.sin(a)).toFixed(1) + 'L' + (59 + (on ? 34 : 50) * Math.cos(a)).toFixed(1) + ' ' + (52 + (on ? 34 : 50) * Math.sin(a)).toFixed(1) + '" stroke="#fff" stroke-opacity="' + (on ? 1 : 0.42) + '" stroke-width="' + (on ? 3.4 : 1.8) + '" stroke-linecap="round"/>'; }
-  return F({ name: 'Đồng hồ áp suất', dir: 'free', w: 142, h: 108 }, S(svg(118, 104, t), { abs: [12, 6], w: 118, h: 104, name: 'Vạch' }),
-    F({ name: 'Số', dir: 'v', abs: [21, 38], w: 100, align: 'center' }, T('Tiêu đề nhỏ', '1.010'), T('Chú thích', 'hPa', { color: 'text/secondary' })));
+  return F({ name: 'Pressure dial', dir: 'free', w: 142, h: 108 }, S(svg(118, 104, t), { abs: [12, 6], w: 118, h: 104, name: 'Ticks' }),
+    F({ name: 'Number', dir: 'v', abs: [21, 38], w: 100, align: 'center' }, T('Subtitle', '1,010'), T('Caption', 'hPa', { color: 'text/secondary' })));
 };
 const compass = () => {
   let t = '';
   for (let i = 0; i < 48; i++) { if (i % 12 === 0) continue; const a = i * 7.5 * Math.PI / 180; t += '<path d="M' + (60 + 52 * Math.cos(a)).toFixed(1) + ' ' + (60 + 52 * Math.sin(a)).toFixed(1) + 'L' + (60 + 58 * Math.cos(a)).toFixed(1) + ' ' + (60 + 58 * Math.sin(a)).toFixed(1) + '" stroke="#fff" stroke-opacity=".42" stroke-width="1.4" stroke-linecap="round"/>'; }
-  // Gió từ hướng 50 độ (Đông Bắc) thổi về Tây Nam
   const a = (230 - 90) * Math.PI / 180, c = Math.cos(a), s = Math.sin(a), P = (r, o) => (60 + r * c - o * s).toFixed(1) + ' ' + (60 + r * s + o * c).toFixed(1);
   t += '<path d="M' + P(-46, 0) + 'L' + P(-25, 0) + 'M' + P(25, 0) + 'L' + P(40, 0) + '" stroke="#fff" stroke-width="3" stroke-linecap="round"/><path d="M' + P(50, 0) + 'L' + P(36, 6.5) + 'L' + P(36, -6.5) + 'Z" fill="#fff"/><circle cx="' + P(-46, 0).split(' ')[0] + '" cy="' + P(-46, 0).split(' ')[1] + '" r="4" fill="#fff"/>';
-  const L = (x, y, s2) => F({ name: s2, dir: 'h', abs: [x, y], w: 16, h: 16, align: 'center', just: 'center' }, T('Chú thích', s2, { color: 'text/secondary' }));
-  return F({ name: 'La bàn', dir: 'free', w: 120, h: 120 }, S(svg(120, 120, t), { abs: [0, 0], w: 120, h: 120, name: 'Vạch' }), L(52, -1, 'B'), L(105, 52, 'Đ'), L(52, 105, 'N'), L(-1, 52, 'T'),
-    F({ name: 'Tốc độ', dir: 'v', abs: [35, 40], w: 50, align: 'center' }, T('Tiêu đề nhỏ', '11'), T('Chú thích', 'km/h')));
+  const L = (x, y, s2) => F({ name: s2, dir: 'h', abs: [x, y], w: 16, h: 16, align: 'center', just: 'center' }, T('Caption', s2, { color: 'text/secondary' }));
+  return F({ name: 'Compass', dir: 'free', w: 120, h: 120 }, S(svg(120, 120, t), { abs: [0, 0], w: 120, h: 120, name: 'Ticks' }), L(52, -1, 'N'), L(105, 52, 'E'), L(52, 105, 'S'), L(-1, 52, 'W'),
+    F({ name: 'Speed', dir: 'v', abs: [35, 40], w: 50, align: 'center' }, T('Subtitle', '11'), T('Caption', 'km/h')));
 };
-const infoRow = (a, b) => F({ name: a, dir: 'h', w: 'fill', just: 'between', align: 'center', pad: [9, 0, 9, 0] }, T('Phụ', a), T('Phụ', b, { color: 'text/secondary' }));
-const windCard = () => card('Gió', { pad: [14, 18, 16, 16] }, label('wind', 'Gió'), F({ name: 'Dòng', dir: 'h', w: 'fill', gap: 20, align: 'center' },
-  F({ name: 'Số liệu', dir: 'v', w: 'fill' }, infoRow('Tốc độ', '11 km/h'), line(), infoRow('Hướng', 'Đông Bắc'), line(), infoRow('Cấp gió', 'Cấp 2')), compass()));
-const moonTile = () => tile('Mặt trăng', 'moon', 'Mặt trăng', null, F({ name: 'Trăng', dir: 'v', w: 'fill', align: 'center', pad: [4, 0, 0, 0] },
-  S(svg(72, 72, '<circle cx="36" cy="36" r="34" fill="#E4E7F4"/><circle cx="26" cy="27" r="7" fill="#C5CBE0"/><circle cx="42" cy="45" r="9" fill="#CBD1E5"/><circle cx="45" cy="22" r="4" fill="#CBD1E5"/><circle cx="24" cy="49" r="4.5" fill="#C5CBE0"/><path d="M36 2a34 34 0 0 1 0 68 30 34 0 0 0 0-68z" fill="#1A2236" fill-opacity=".8"/>'), { w: 72, h: 72, name: 'Pha trăng' })), 'Vừa qua rằm');
+const infoRow = (a, b) => F({ name: a, dir: 'h', w: 'fill', just: 'between', align: 'center', pad: [9, 0, 9, 0] }, T('Secondary', a), T('Secondary', b, { color: 'text/secondary' }));
+const windCard = () => card('Wind', { pad: [14, 18, 16, 16] }, label('wind', 'Wind'), F({ name: 'Content row', dir: 'h', w: 'fill', gap: 20, align: 'center' },
+  F({ name: 'Figure', dir: 'v', w: 'fill' }, infoRow('Speed', '11 km/h'), line(), infoRow('Direction', 'Northeast'), line(), infoRow('Force', 'Force 2')), compass()));
+const moonTile = () => tile('Moon', 'moon', 'Moon', null, F({ name: 'Moon', dir: 'v', w: 'fill', align: 'center', pad: [4, 0, 0, 0] },
+  S(svg(72, 72, '<circle cx="36" cy="36" r="34" fill="#E4E7F4"/><circle cx="26" cy="27" r="7" fill="#C5CBE0"/><circle cx="42" cy="45" r="9" fill="#CBD1E5"/><circle cx="45" cy="22" r="4" fill="#CBD1E5"/><circle cx="24" cy="49" r="4.5" fill="#C5CBE0"/><path d="M36 2a34 34 0 0 1 0 68 30 34 0 0 0 0-68z" fill="#1A2236" fill-opacity=".8"/>'), { w: 72, h: 72, name: 'Moon phase' })), 'Waning gibbous');
 
 const tiles = () => [
-  pair(tile('Cảm nhận', 'thermometer', 'Cảm nhận', '35°', null, 'Độ ẩm cao làm trời oi hơn nhiệt độ thực.'),
-    tile('Chỉ số UV', 'sun', 'Chỉ số UV', '0', F({ name: 'Mức', dir: 'v', gap: 10 }, T('Phụ đậm', 'Thấp'), scaleBar(142, AQI, 0)), 'Hôm nay cao nhất 9', { to: 'Chi tiết UV' })),
+  pair(tile('Feels like', 'thermometer', 'Feels like', '35°', null, 'Humidity makes it feel warmer than it is.'),
+    tile('UV index', 'sun', 'UV index', '0', F({ name: 'Level', dir: 'v', gap: 10 }, T('Secondary bold', 'Low'), scaleBar(142, AQI, 0)), 'Peaks at 9 today', { to: 'UV details' })),
   windCard(),
-  pair(tile('Mặt trời', 'sunrise', 'Mặt trời mọc', '06:08', sunArc(), 'Lặn lúc 17:37'),
-    tile('Lượng mưa', 'droplets', 'Lượng mưa', '1,1 mm', T('Phụ đậm', 'trong hôm nay'), 'Ngày mai: 0,2 mm')),
-  pair(tile('Tầm nhìn', 'eye', 'Tầm nhìn', '10 km', null, 'Nhìn xa rất rõ.'),
-    tile('Độ ẩm', 'droplets', 'Độ ẩm', '71%', null, 'Điểm sương: 24°')),
-  pair(moonTile(), tile('Áp suất', 'gauge', 'Áp suất', null, pressure(), null)),
+  pair(tile('Sun disc', 'sunrise', 'Sunrise', '06:08', sunArc(), 'Sunset at 17:37'),
+    tile('Precipitation', 'droplets', 'Precipitation', '1.1 mm', T('Secondary bold', 'today'), 'Tomorrow: 0.2 mm')),
+  pair(tile('Visibility', 'eye', 'Visibility', '10 km', null, 'Perfectly clear view.'),
+    tile('Humidity', 'droplets', 'Humidity', '71%', null, 'Dew point: 24°')),
+  pair(moonTile(), tile('Pressure', 'gauge', 'Pressure', null, pressure(), null)),
 ];
-const HOURS = [['Bây giờ', 'Mưa', 0, '30°'], ['18 giờ', 'Mưa', 21, '30°'], ['19 giờ', 'Mưa', 48, '30°'], ['20 giờ', 'Mưa', 82, '30°'], ['21 giờ', 'Mây', 62, '29°'], ['22 giờ', 'Mây', 45, '29°'], ['23 giờ', 'Mây', 47, '28°']];
-const HCM = { loc: true, place: 'TP. Hồ Chí Minh', temp: 30, cond: 'Mưa nhẹ', hi: 33, lo: 27 };
-const RAINTEXT = 'Mưa nhẹ đến 20 giờ, sau đó nhiều mây.';
+const HOURS = [['Now', 'Rain', 0, '30°'], ['18:00', 'Rain', 21, '30°'], ['19:00', 'Rain', 48, '30°'], ['20:00', 'Rain', 82, '30°'], ['21:00', 'Clouds', 62, '29°'], ['22:00', 'Clouds', 45, '29°'], ['23:00', 'Clouds', 47, '28°']];
+const HCM = { loc: true, place: 'Ho Chi Minh City', temp: 30, cond: 'Light rain', hi: 33, lo: 27 };
+const RAINTEXT = 'Light rain until 20:00, then cloudy.';
 
-// ---------- Biểu đồ chi tiết ----------
-const STRIP = [['T6', 25], ['T7', 26], ['CN', 27], ['T2', 28], ['T3', 29], ['T4', 30], ['T5', 31], ['T6', 1]];
-const strip = () => F({ name: 'Chọn ngày', dir: 'h', w: 'fill', just: 'between' }, STRIP.map((d, i) => F({ name: d[0] + ' ' + d[1], dir: 'v', align: 'center', gap: 6 }, T('Chú thích', d[0], { color: 'text/secondary' }),
-  F({ name: 'Ngày', dir: 'h', w: 38, h: 38, radius: 19, align: 'center', just: 'center', fill: i === 1 ? 'text/primary' : 'surface/raised' }, T('Nút', d[1], { color: i === 1 ? ['14213D', 1] : 'text/primary' })))));
+const STRIP = [['Fri', 25], ['Sat', 26], ['Sun', 27], ['Mon', 28], ['Tue', 29], ['Wed', 30], ['Thu', 31], ['Fri', 1]];
+const strip = () => F({ name: 'Day picker', dir: 'h', w: 'fill', just: 'between' }, STRIP.map((d, i) => F({ name: d[0] + ' ' + d[1], dir: 'v', align: 'center', gap: 6 }, T('Caption', d[0], { color: 'text/secondary' }),
+  F({ name: 'Day', dir: 'h', w: 38, h: 38, radius: 19, align: 'center', just: 'center', fill: i === 1 ? 'text/primary' : 'surface/raised' }, T('Button', d[1], { color: i === 1 ? ['14213D', 1] : 'text/primary' })))));
 const chart = (vals, min, max, ticks, stops, id, icons) => {
   const w = 318, h = 190, X = (i) => i / 23 * w, Y = (v) => 8 + (max - v) / (max - min) * (h - 16);
   const at = (a, i) => a[Math.max(0, Math.min(a.length - 1, i))];
-  const v = vals.map((q, i) => (at(vals, i - 1) + 2 * q + at(vals, i + 1)) / 4); // làm mượt vì số liệu đã làm tròn
+  const v = vals.map((q, i) => (at(vals, i - 1) + 2 * q + at(vals, i + 1)) / 4);
   let d = 'M0 ' + Y(v[0]).toFixed(1);
   for (let i = 1; i < v.length; i++) {
     const c1 = v[i - 1] + (v[i] - at(v, i - 2)) / 6, c2 = v[i] - (at(v, i + 1) - v[i - 1]) / 6, s3 = w / 23 / 3;
@@ -296,86 +280,83 @@ const chart = (vals, min, max, ticks, stops, id, icons) => {
   const hi = v.indexOf(Math.max.apply(null, v));
   const pic = svg(w, h, '<defs><linearGradient id="' + id + 'a" x1="0" y1="0" x2="0" y2="' + h + '" gradientUnits="userSpaceOnUse">' + st(0.42) + '</linearGradient><linearGradient id="' + id + 'b" x1="0" y1="0" x2="0" y2="' + h + '" gradientUnits="userSpaceOnUse">' + st(1) + '</linearGradient></defs>' + g +
     '<path d="' + d + 'V' + h + 'H0Z" fill="url(#' + id + 'a)"/><path d="' + d + '" stroke="url(#' + id + 'b)" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/><circle cx="' + X(hi).toFixed(1) + '" cy="' + Y(v[hi]).toFixed(1) + '" r="6" fill="#fff" stroke="#1B2130" stroke-width="3"/>');
-  return F({ name: 'Biểu đồ', dir: 'free', w: 361, h: icons ? 252 : 222 },
-    icons && F({ name: 'Biểu tượng', dir: 'h', abs: [0, 0], w: w, just: 'between' }, icons.map((n) => I(n, 22))),
-    S(pic, { abs: [0, icons ? 32 : 2], w: w, h: h, name: 'Đường' }),
-    ticks.map((t) => T('Chú thích', t[1], { abs: [w + 8, Math.round(Y(t[0])) + (icons ? 24 : -6)], color: 'text/tertiary' })),
-    ['0 giờ', '6 giờ', '12 giờ', '18 giờ'].map((t, i) => T('Chú thích', t, { abs: [Math.round(i * w / 4) + (i ? 4 : 0), icons ? 230 : 200], color: 'text/tertiary' })));
+  return F({ name: 'Chart', dir: 'free', w: 361, h: icons ? 252 : 222 },
+    icons && F({ name: 'Symbol', dir: 'h', abs: [0, 0], w: w, just: 'between' }, icons.map((n) => I(n, 22))),
+    S(pic, { abs: [0, icons ? 32 : 2], w: w, h: h, name: 'Curve' }),
+    ticks.map((t) => T('Caption', t[1], { abs: [w + 8, Math.round(Y(t[0])) + (icons ? 24 : -6)], color: 'text/tertiary' })),
+    ['00:00', '06:00', '12:00', '18:00'].map((t, i) => T('Caption', t, { abs: [Math.round(i * w / 4) + (i ? 4 : 0), icons ? 230 : 200], color: 'text/tertiary' })));
 };
-const sheetTop = (icon, title) => F({ name: 'Đầu trang', dir: 'h', w: 'fill', h: 52, just: 'between', align: 'center', pad: [0, 12, 0, 16] }, F({ name: 'Cân lề', dir: 'v', w: 36, h: 36 }),
-  F({ name: 'Tiêu đề', dir: 'h', gap: 8, align: 'center' }, I(icon, 20), T('Nút', title)),
-  F({ name: 'Đóng', dir: 'h', w: 40, h: 40, radius: 20, align: 'center', just: 'center', fill: 'surface/raised', to: 'Thời tiết hôm nay' }, I('close', 18)));
-const textCard = (title, text) => F({ name: title, dir: 'v', w: 'fill', gap: 8 }, T('Tiêu đề nhỏ', title), F({ name: 'Ô chữ', dir: 'v', w: 'fill', pad: 16, radius: 16, fill: 'surface/raised' }, T('Nội dung', text, { w: 'fill' })));
-const segment = (names, on, p) => F(Object.assign({ name: 'Chọn kiểu', dir: 'h', w: 'fill', h: 44, pad: 4, gap: 4, radius: 14, fill: 'surface/raised' }, p), names.map((n, i) => F({ name: n, dir: 'h', w: 'fill', h: 'fill', align: 'center', just: 'center', radius: 10, fill: i === on ? ['FFFFFF', 0.2] : null }, T(i === on ? 'Phụ đậm' : 'Phụ', n))));
+const sheetTop = (icon, title) => F({ name: 'Header', dir: 'h', w: 'fill', h: 52, just: 'between', align: 'center', pad: [0, 12, 0, 16] }, F({ name: 'Balance', dir: 'v', w: 36, h: 36 }),
+  F({ name: 'Title', dir: 'h', gap: 8, align: 'center' }, I(icon, 20), T('Button', title)),
+  F({ name: 'Close', dir: 'h', w: 40, h: 40, radius: 20, align: 'center', just: 'center', fill: 'surface/raised', to: 'Weather today' }, I('close', 18)));
+const textCard = (title, text) => F({ name: title, dir: 'v', w: 'fill', gap: 8 }, T('Subtitle', title), F({ name: 'Text box', dir: 'v', w: 'fill', pad: 16, radius: 16, fill: 'surface/raised' }, T('Body', text, { w: 'fill' })));
+const segment = (names, on, p) => F(Object.assign({ name: 'Segments', dir: 'h', w: 'fill', h: 44, pad: 4, gap: 4, radius: 14, fill: 'surface/raised' }, p), names.map((n, i) => F({ name: n, dir: 'h', w: 'fill', h: 'fill', align: 'center', just: 'center', radius: 10, fill: i === on ? ['FFFFFF', 0.2] : null }, T(i === on ? 'Secondary bold' : 'Secondary', n))));
 const T26 = [28, 28, 28, 27, 26, 26, 26, 26, 28, 30, 31, 32, 33, 34, 34, 33, 31, 31, 30, 29, 28, 27, 27, 26];
 const UV26 = [0, 0, 0, 0, 0, 0, 0, 0.3, 1.4, 3.5, 6.5, 8.8, 9.7, 8.4, 5.4, 2.4, 0.6, 0.1, 0, 0, 0, 0, 0, 0];
 
-// ---------- Danh sách, cài đặt ----------
-const search = (text, active) => F({ name: 'Ô tìm', dir: 'h', w: 'fill', h: 44, pad: [0, 14, 0, 12], gap: 8, align: 'center', radius: 14, fill: 'surface/group', to: active ? null : 'Tìm thành phố' }, I('search', 18, { color: 'text/tertiary' }), F({ name: 'Chữ tìm', dir: 'h', gap: 2, align: 'center' }, T('Nội dung', text, { color: active ? 'text/primary' : 'text/tertiary' }), active && R({ name: 'Con trỏ', w: 2, h: 20, fill: 'accent/link' })));
-const city = (o, sky, to) => U('Thẻ thành phố', { 'Thành phố': o[0], 'Phụ đề': o[1], 'Trạng thái': o[2], 'Nhiệt độ': o[3] + '°', 'Cao thấp': 'C:' + o[4] + '°  T:' + o[5] + '°', $fill: SKY[sky] }, { name: o[0], to: to });
-const group = (title, rows) => F({ name: title, dir: 'v', w: 'fill', gap: 8 }, T('Phụ đậm', title, { color: 'text/tertiary' }),
-  F({ name: 'Nhóm', dir: 'v', w: 'fill', radius: 16, fill: 'surface/group', clip: true }, rows.reduce((a, r, i) => a.concat(i ? [F({ name: 'Kẻ', dir: 'h', w: 'fill', pad: [0, 0, 0, 16] }, line())] : [], [r]), [])));
-const setting = (a, b, plain) => U('Hàng cài đặt', Object.assign({ 'Nhãn': a, 'Giá trị': b }, plain ? { $hide: 'Mũi tên' } : {}), { name: a });
-const switchRow = (a, note, on) => F({ name: a, dir: 'h', w: 'fill', pad: [11, 14, 11, 16], gap: 12, align: 'center' }, F({ name: 'Chữ', dir: 'v', w: 'fill' }, T('Nội dung', a), T('Chú thích', note, { color: 'text/tertiary', w: 'fill' })), U(on ? 'Công tắc bật' : 'Công tắc tắt'));
-const result = (a, b) => F({ name: a, dir: 'v', w: 'fill', pad: [12, 0, 12, 0], to: 'Xem trước thành phố' }, T('Hàng', a), T('Phụ', b, { color: 'text/tertiary' }));
-const pin = (x, y, t, n, on) => F({ name: n, dir: 'v', abs: [x - 45, y - 16], w: 90, align: 'center', gap: 3 },
-  F({ name: 'Nhãn', dir: 'h', h: 30, pad: [0, 10, 0, 10], align: 'center', radius: 15, fill: on ? 'text/primary' : ['2A3F57', 0.96] }, T('Phụ đậm', t + '°', { color: on ? ['14213D', 1] : 'text/primary' })), T('Chú thích', n));
-const intro = (icon, title, text) => F({ name: 'Lời giới thiệu', dir: 'v', w: 'fill', align: 'center', gap: 14 }, I(icon, 104), F({ name: 'Khoảng cách', dir: 'v', w: 10, h: 6 }), T('Tiêu đề', title, { w: 'fill', align: 'center' }), T('Nội dung', text, { w: 'fill', align: 'center', color: 'text/primary' }));
-const bigButton = (kind, text, to) => U(kind === 1 ? 'Nút chính' : 'Nút phụ', { 'Chữ': text }, { name: text, to: to });
+const search = (text, active) => F({ name: 'Search box', dir: 'h', w: 'fill', h: 44, pad: [0, 14, 0, 12], gap: 8, align: 'center', radius: 14, fill: 'surface/group', to: active ? null : 'Search for a city' }, I('search', 18, { color: 'text/tertiary' }), F({ name: 'Search text', dir: 'h', gap: 2, align: 'center' }, T('Body', text, { color: active ? 'text/primary' : 'text/tertiary' }), active && R({ name: 'Cursor', w: 2, h: 20, fill: 'accent/link' })));
+const city = (o, sky, to) => U('City card', { 'City': o[0], 'Local time': o[1], 'Condition': o[2], 'Temperature': o[3] + '°', 'High and low': 'H:' + o[4] + '°  L:' + o[5] + '°', $fill: SKY[sky] }, { name: o[0], to: to });
+const group = (title, rows) => F({ name: title, dir: 'v', w: 'fill', gap: 8 }, T('Secondary bold', title, { color: 'text/tertiary' }),
+  F({ name: 'Group', dir: 'v', w: 'fill', radius: 16, fill: 'surface/group', clip: true }, rows.reduce((a, r, i) => a.concat(i ? [F({ name: 'Inset divider', dir: 'h', w: 'fill', pad: [0, 0, 0, 16] }, line())] : [], [r]), [])));
+const setting = (a, b, plain) => U('Settings row', Object.assign({ 'Label': a, 'Value': b }, plain ? { $hide: 'Arrow' } : {}), { name: a });
+const switchRow = (a, note, on) => F({ name: a, dir: 'h', w: 'fill', pad: [11, 14, 11, 16], gap: 12, align: 'center' }, F({ name: 'Text', dir: 'v', w: 'fill' }, T('Body', a), T('Caption', note, { color: 'text/tertiary', w: 'fill' })), U(on ? 'Switch on' : 'Switch off'));
+const result = (a, b) => F({ name: a, dir: 'v', w: 'fill', pad: [12, 0, 12, 0], to: 'City preview' }, T('Row', a), T('Secondary', b, { color: 'text/tertiary' }));
+const pin = (x, y, t, n, on) => F({ name: n, dir: 'v', abs: [x - 55, y - 16], w: 110, align: 'center', gap: 3 },
+  F({ name: 'Label', dir: 'h', h: 30, pad: [0, 10, 0, 10], align: 'center', radius: 15, fill: on ? 'text/primary' : ['2A3F57', 0.96] }, T('Secondary bold', t + '°', { color: on ? ['14213D', 1] : 'text/primary' })), T('Caption', n));
+const intro = (icon, title, text) => F({ name: 'Introduction', dir: 'v', w: 'fill', align: 'center', gap: 14 }, I(icon, 104), F({ name: 'Spacer', dir: 'v', w: 10, h: 6 }), T('Title', title, { w: 'fill', align: 'center' }), T('Body', text, { w: 'fill', align: 'center', color: 'text/primary' }));
+const bigButton = (kind, text, to) => U(kind === 1 ? 'Primary button' : 'Secondary button', { 'Text': text }, { name: text, to: to });
 
-// ---------- Các màn hình ----------
 const SCREENS = () => [
-  screen('Thời tiết hôm nay', 'rain', { h: 'hug' }, status(), header(HCM),
+  screen('Weather today', 'rain', { h: 'hug' }, status(), header(HCM),
     body({ pad: [0, 16, 28, 16] }, hourly(RAINTEXT, HOURS), daily(), air(), mapCard(), tiles(),
-      F({ name: 'Nguồn', dir: 'v', w: 'fill', align: 'center', gap: 2, pad: [16, 0, 0, 0] }, T('Phụ đậm', 'Thời tiết cho TP. Hồ Chí Minh'), T('Chú thích', 'Dữ liệu từ OpenWeather, cập nhật lúc 17:45', { color: 'text/secondary' }))),
+      F({ name: 'Source', dir: 'v', w: 'fill', align: 'center', gap: 2, pad: [16, 0, 0, 0] }, T('Secondary bold', 'Weather for Ho Chi Minh City'), T('Caption', 'Data from OpenWeather, updated at 17:45', { color: 'text/secondary' }))),
     toolbar({})),
-  screen('Trời nắng', 'sun', {}, status('10:20'), header({ place: 'Phan Thiết', temp: 31, cond: 'Trời nắng', hi: 32, lo: 24 }),
-    body({}, hourly('Nắng đến hết chiều. Gió nhẹ từ biển.', [['Bây giờ', 'Nắng', 0, '31°'], ['11 giờ', 'Nắng', 0, '31°'], ['12 giờ', 'Nắng', 0, '32°'], ['13 giờ', 'Mây nắng', 0, '32°'], ['14 giờ', 'Mây nắng', 0, '31°'], ['15 giờ', 'Mây nắng', 0, '30°'], ['16 giờ', 'Nắng', 0, '30°']]), daily(4, SUNNY, 31)), toolbar()),
-  screen('Khi cuộn xuống', 'rain', {}, status(), F({ name: 'Đầu trang thu gọn', dir: 'v', w: 'fill', align: 'center', pad: [16, 0, 18, 0] }, T('Tên thành phố', 'TP. Hồ Chí Minh'), T('Hàng', '30°  |  Mưa nhẹ')), body({}, daily(), air(), mapCard()), toolbar()),
-  screen('Chi tiết nhiệt độ', 'surface/group', {}, status(), sheetTop('thermometer', 'Nhiệt độ'), body({ gap: 18, pad: [8, 16, 0, 16] }, strip(),
-    F({ name: 'Tóm tắt', dir: 'v', w: 'fill' }, T('Phụ', 'Thứ Bảy, 26 tháng 12', { color: 'text/secondary' }), T('Số liệu', '34°'), T('Phụ', 'Thấp nhất 26°', { color: 'text/secondary' })),
-    chart(T26, 24, 36, [[24, '24°'], [28, '28°'], [32, '32°'], [36, '36°']], [['FF8240', 0], ['FFC83D', 0.6], ['86D98C', 1]], 't', ['Mưa', 'Mây', 'Mây', 'Mây nắng', 'Mây nắng', 'Mây', 'Mây']),
-    segment(['Nhiệt độ thực', 'Cảm nhận'], 0), textCard('Trong ngày', 'Nóng nhất từ 13 giờ đến 14 giờ, khoảng 34°. Trời nhiều mây, có thể mưa nhẹ lúc nửa đêm.'))),
-  screen('Chi tiết UV', 'surface/group', {}, status(), sheetTop('sun', 'Chỉ số UV'), body({ gap: 18, pad: [8, 16, 0, 16] }, strip(),
-    F({ name: 'Tóm tắt', dir: 'v', w: 'fill' }, T('Phụ', 'Thứ Bảy, 26 tháng 12', { color: 'text/secondary' }), T('Số liệu', '10  Rất cao'), T('Phụ', 'Cao nhất lúc 12 giờ', { color: 'text/secondary' })),
+  screen('Sunny', 'sun', {}, status('10:20'), header({ place: 'Phan Thiet', temp: 31, cond: 'Sunny', hi: 32, lo: 24 }),
+    body({}, hourly('Sunny all afternoon. Light sea breeze.', [['Now', 'Sun', 0, '31°'], ['11:00', 'Sun', 0, '31°'], ['12:00', 'Sun', 0, '32°'], ['13:00', 'Clouds and sun', 0, '32°'], ['14:00', 'Clouds and sun', 0, '31°'], ['15:00', 'Clouds and sun', 0, '30°'], ['16:00', 'Sun', 0, '30°']]), daily(4, SUNNY, 31)), toolbar()),
+  screen('Scrolled down', 'rain', {}, status(), F({ name: 'Collapsed header', dir: 'v', w: 'fill', align: 'center', pad: [16, 0, 18, 0] }, T('City name', 'Ho Chi Minh City'), T('Row', '30°  |  Light rain')), body({}, daily(), air(), mapCard()), toolbar()),
+  screen('Temperature details', 'surface/group', {}, status(), sheetTop('thermometer', 'Temperature'), body({ gap: 18, pad: [8, 16, 0, 16] }, strip(),
+    F({ name: 'Summary', dir: 'v', w: 'fill' }, T('Secondary', 'Saturday, December 26', { color: 'text/secondary' }), T('Figure', '34°'), T('Secondary', 'Low 26°', { color: 'text/secondary' })),
+    chart(T26, 24, 36, [[24, '24°'], [28, '28°'], [32, '32°'], [36, '36°']], [['FF8240', 0], ['FFC83D', 0.6], ['86D98C', 1]], 't', ['Rain', 'Clouds', 'Clouds', 'Clouds and sun', 'Clouds and sun', 'Clouds', 'Clouds']),
+    segment(['Actual', 'Feels like'], 0), textCard('During the day', 'Warmest from 13:00 to 14:00, around 34°. Cloudy, with possible light rain at midnight.'))),
+  screen('UV details', 'surface/group', {}, status(), sheetTop('sun', 'UV index'), body({ gap: 18, pad: [8, 16, 0, 16] }, strip(),
+    F({ name: 'Summary', dir: 'v', w: 'fill' }, T('Secondary', 'Saturday, December 26', { color: 'text/secondary' }), T('Figure', '10  Very high'), T('Secondary', 'Peaks at 12:00', { color: 'text/secondary' })),
     chart(UV26, 0, 12, [[0, '0'], [3, '3'], [6, '6'], [9, '9'], [12, '12']], [['9C4BD1', 0], ['EF4E5B', 0.3], ['FF9A3D', 0.5], ['F4D74A', 0.72], ['5BD27B', 1]], 'u'),
-    textCard('Nên làm gì', 'Che nắng và bôi kem chống nắng từ 9 giờ đến 15 giờ. Chỉ số từ 3 trở lên là đã có thể hại da.'),
-    textCard('Chỉ số UV là gì', 'Con số cho biết tia cực tím mạnh tới đâu. Số càng cao thì da càng nhanh bị cháy nắng.'))),
-  screen('Bản đồ', 'map/sea', {}, land('0 0 393 852', W, H), rainArea(0, 0), blob(40, 470, 120, 90, '49B6E8', 0.35, 22),
-    pin(190, 422, 30, 'TP. Hồ Chí Minh', true), pin(69, 522, 28, 'Cần Thơ'), pin(262, 494, 28, 'Vũng Tàu'), pin(346, 398, 27, 'Phan Thiết'), pin(111, 345, 31, 'Tây Ninh'),
-    status(), F({ name: 'Trên bản đồ', dir: 'h', w: 'fill', just: 'between', pad: [10, 16, 0, 16] },
-      F({ name: 'Xong', dir: 'h', h: 44, pad: [0, 18, 0, 18], align: 'center', radius: 22, fill: ['1B2A3D', 0.92], to: 'Thời tiết hôm nay' }, T('Nút', 'Xong')),
-      F({ name: 'Nút bản đồ', dir: 'v', radius: 22, fill: ['1B2A3D', 0.92] }, F({ name: 'Về vị trí của tôi', dir: 'h', w: 44, h: 48, align: 'center', just: 'center' }, I('locate', 21)), R({ name: 'Kẻ', w: 44, h: 1, fill: 'card/divider' }), F({ name: 'Danh sách', dir: 'h', w: 44, h: 48, align: 'center', just: 'center', to: 'Danh sách thành phố' }, I('list', 21)))),
-    F({ name: 'Chú giải', dir: 'v', abs: [16, 124], pad: 12, gap: 6, radius: 14, fill: ['1B2A3D', 0.92] }, T('Chú thích', 'Lượng mưa'), F({ name: 'Thang', dir: 'h', gap: 8 },
-      R({ name: 'Màu', w: 6, h: 72, radius: 3, fill: { g: [['F2994A', 1, 0], ['F2C94C', 1, 0.3], ['3F7BFF', 1, 0.6], ['49B6E8', 1, 1]] } }), F({ name: 'Mức', dir: 'v', h: 72, just: 'between' }, T('Chú thích', 'Rất lớn'), T('Chú thích', 'Lớn'), T('Chú thích', 'Vừa'), T('Chú thích', 'Nhẹ')))),
-    F({ name: 'Chọn lớp bản đồ', dir: 'v', abs: [0, H - 132], w: W, h: 132, pad: [16, 16, 0, 16], gap: 10, fill: ['141C2B', 0.96] }, T('Phụ đậm', 'Xem trên bản đồ'), segment(['Mưa', 'Nhiệt độ', 'Gió', 'Mây'], 0))),
-  screen('Mất mạng', 'cloudNight', {}, status(), F({ name: 'Báo mất mạng', dir: 'v', w: 'fill', pad: [8, 16, 0, 16] }, F({ name: 'Thông báo', dir: 'h', w: 'fill', h: 52, pad: [0, 16, 0, 14], gap: 10, align: 'center', radius: 16, fill: 'surface/raised' }, I('cloudoff', 20), T('Phụ', 'Không có mạng. Dữ liệu lúc 17:45.', { w: 'fill' }), T('Phụ đậm', 'Thử lại', { color: 'accent/link' }))),
+    textCard('What to do', 'Cover up and wear sunscreen from 09:00 to 15:00. An index of 3 or more can already harm your skin.'),
+    textCard('What is the UV index', 'The number shows how strong ultraviolet rays are. The higher it is, the faster skin burns.'))),
+  screen('Map', 'map/sea', {}, land('0 0 393 852', W, H), rainArea(0, 0), blob(40, 470, 120, 90, '49B6E8', 0.35, 22),
+    pin(190, 422, 30, 'Ho Chi Minh City', true), pin(69, 522, 28, 'Can Tho'), pin(262, 494, 28, 'Vung Tau'), pin(346, 398, 27, 'Phan Thiet'), pin(111, 345, 31, 'Tay Ninh'),
+    status(), F({ name: 'Map controls', dir: 'h', w: 'fill', just: 'between', pad: [10, 16, 0, 16] },
+      F({ name: 'Done', dir: 'h', h: 44, pad: [0, 18, 0, 18], align: 'center', radius: 22, fill: ['1B2A3D', 0.92], to: 'Weather today' }, T('Button', 'Done')),
+      F({ name: 'Map button', dir: 'v', radius: 22, fill: ['1B2A3D', 0.92] }, F({ name: 'Back to my location', dir: 'h', w: 44, h: 48, align: 'center', just: 'center' }, I('locate', 21)), R({ name: 'Inset divider', w: 44, h: 1, fill: 'card/divider' }), F({ name: 'List', dir: 'h', w: 44, h: 48, align: 'center', just: 'center', to: 'City list' }, I('list', 21)))),
+    F({ name: 'Legend', dir: 'v', abs: [16, 124], pad: 12, gap: 6, radius: 14, fill: ['1B2A3D', 0.92] }, T('Caption', 'Precipitation'), F({ name: 'Legend scale', dir: 'h', gap: 8 },
+      R({ name: 'Colors', w: 6, h: 72, radius: 3, fill: { g: [['F2994A', 1, 0], ['F2C94C', 1, 0.3], ['3F7BFF', 1, 0.6], ['49B6E8', 1, 1]] } }), F({ name: 'Level', dir: 'v', h: 72, just: 'between' }, T('Caption', 'Very heavy'), T('Caption', 'Heavy'), T('Caption', 'Moderate'), T('Caption', 'Light')))),
+    F({ name: 'Map layer picker', dir: 'v', abs: [0, H - 132], w: W, h: 132, pad: [16, 16, 0, 16], gap: 10, fill: ['141C2B', 0.96] }, T('Secondary bold', 'Map layers'), segment(['Rain', 'Temperature', 'Wind', 'Clouds'], 0))),
+  screen('Offline', 'cloudNight', {}, status(), F({ name: 'Offline notice', dir: 'v', w: 'fill', pad: [8, 16, 0, 16] }, F({ name: 'Notifications', dir: 'h', w: 'fill', h: 52, pad: [0, 16, 0, 14], gap: 10, align: 'center', radius: 16, fill: 'surface/raised' }, I('cloudoff', 20), T('Secondary', 'No connection. Data from 17:45.', { w: 'fill' }), T('Secondary bold', 'Try again', { color: 'accent/link' }))),
     header(HCM), body({}, hourly(RAINTEXT, HOURS), daily(3)), toolbar()),
-  screen('Lỗi tải dữ liệu', 'cloudNight', {}, status(), F({ name: 'Nội dung', dir: 'v', w: 'fill', h: 'fill', pad: [0, 32, 40, 32], gap: 28, align: 'center', just: 'center' },
-    F({ name: 'Lời báo', dir: 'v', w: 'fill', align: 'center', gap: 12 }, I('cloudoff', 64), T('Tiêu đề', 'Chưa tải được thời tiết', { w: 'fill', align: 'center' }), T('Nội dung', 'Kiểm tra mạng rồi thử lại. Danh sách thành phố của bạn vẫn còn.', { w: 'fill', align: 'center' })),
-    F({ name: 'Nút', dir: 'v', gap: 12 }, bigButton(1, 'Thử lại', 'Thời tiết hôm nay'), bigButton(2, 'Mở danh sách thành phố', 'Danh sách thành phố')))),
-  screen('Xin quyền vị trí', 'dawn', {}, status('06:30'), F({ name: 'Nội dung', dir: 'v', w: 'fill', h: 'fill', pad: [110, 32, 48, 32], just: 'between', align: 'center' },
-    intro('Mây nắng', 'Xem thời tiết nơi bạn đang ở', 'App chỉ cần vị trí gần đúng để lấy dự báo. Bạn có thể tắt trong Cài đặt bất cứ lúc nào.'),
-    F({ name: 'Nút', dir: 'v', gap: 12 }, bigButton(1, 'Dùng vị trí của tôi', 'Thời tiết hôm nay'), bigButton(2, 'Tự chọn thành phố', 'Tìm thành phố')))),
-  screen('Danh sách thành phố', 'surface/app', {}, status(), F({ name: 'Đầu trang', dir: 'v', w: 'fill', pad: [4, 16, 14, 16], gap: 8 }, F({ name: 'Nút', dir: 'h', w: 'fill', just: 'between', align: 'center' }, T('Tiêu đề', 'Thời tiết'), F({ name: 'Mở cài đặt', dir: 'h', w: 44, h: 44, radius: 22, align: 'center', just: 'center', fill: 'surface/group', to: 'Cài đặt' }, I('more', 22))), search('Tìm thành phố')),
-    body({ gap: 12 }, city(['TP. Hồ Chí Minh', 'Vị trí của tôi', 'Mưa nhẹ', 30, 33, 27], 'rain', 'Thời tiết hôm nay'), city(['Hà Nội', '17:45', 'Nhiều mây', 18, 19, 15], 'cloudNight', 'Thời tiết hôm nay'), city(['Đà Nẵng', '17:45', 'Mưa nhẹ', 23, 25, 23], 'rain', 'Thời tiết hôm nay'), city(['Tokyo', '19:45', 'Nhiều mây', 7, 8, 5], 'night', 'Thời tiết hôm nay'))),
-  screen('Tìm thành phố', 'surface/app', {}, status(), F({ name: 'Đầu trang', dir: 'h', w: 'fill', pad: [8, 16, 8, 16], gap: 14, align: 'center' }, search('Đà', true), F({ name: 'Hủy', dir: 'h', h: 44, align: 'center', to: 'Danh sách thành phố' }, T('Nội dung', 'Hủy', { color: 'accent/link' }))),
-    body({ gap: 0, pad: [4, 20, 0, 20] }, result('Đà Lạt', 'Lâm Đồng, Việt Nam'), line(), result('Đà Nẵng', 'Việt Nam'), line(), result('Đà Bắc', 'Phú Thọ, Việt Nam'), F({ name: 'Tìm gần đây', dir: 'v', w: 'fill', pad: [26, 0, 0, 0] }, T('Phụ đậm', 'Tìm gần đây', { color: 'text/tertiary' }), result('Tokyo', 'Nhật Bản'), line(), result('Hà Nội', 'Việt Nam'))),
-    F({ name: 'Chỗ bàn phím của máy', dir: 'v', abs: [0, H - 290], w: W, h: 290, align: 'center', just: 'center', fill: 'surface/group' }, T('Phụ', 'Bàn phím của máy', { color: 'text/tertiary' }))),
-  screen('Xem trước thành phố', 'night', {}, status(), F({ name: 'Thanh trên', dir: 'h', w: 'fill', just: 'between', pad: [8, 20, 0, 20] }, F({ name: 'Hủy', dir: 'h', h: 44, align: 'center', to: 'Tìm thành phố' }, T('Nội dung', 'Hủy')), F({ name: 'Thêm', dir: 'h', h: 44, align: 'center', to: 'Danh sách thành phố' }, T('Nút', 'Thêm'))),
-    header({ place: 'Đà Lạt', temp: 16, cond: 'Nhiều mây', hi: 23, lo: 14 }), body({}, hourly('Nhiều mây cả đêm, thấp nhất 14° lúc 1 giờ sáng.', [['Bây giờ', 'Mây trăng', 0, '16°'], ['18 giờ', 'Mây trăng', 0, '16°'], ['19 giờ', 'Mây trăng', 0, '16°'], ['20 giờ', 'Mây trăng', 0, '16°'], ['21 giờ', 'Mây trăng', 0, '16°'], ['22 giờ', 'Mây trăng', 0, '16°'], ['23 giờ', 'Mây trăng', 0, '15°']]),
-      pair(tile('Cảm nhận', 'thermometer', 'Cảm nhận', '16°', null, 'Bằng nhiệt độ thực.'), tile('Tầm nhìn', 'eye', 'Tầm nhìn', '10 km', null, 'Nhìn xa rất rõ.')))),
-  screen('Cài đặt', 'surface/app', {}, status(), F({ name: 'Đầu trang', dir: 'h', w: 'fill', pad: [4, 16, 14, 16], just: 'between', align: 'center' }, T('Tiêu đề', 'Cài đặt'), F({ name: 'Xong', dir: 'h', h: 44, align: 'center', to: 'Danh sách thành phố' }, T('Nút', 'Xong', { color: 'accent/link' }))),
+  screen('Loading error', 'cloudNight', {}, status(), F({ name: 'Body', dir: 'v', w: 'fill', h: 'fill', pad: [0, 32, 40, 32], gap: 28, align: 'center', just: 'center' },
+    F({ name: 'Message', dir: 'v', w: 'fill', align: 'center', gap: 12 }, I('cloudoff', 64), T('Title', 'Could not load the weather', { w: 'fill', align: 'center' }), T('Body', 'Check your connection and try again. Your city list is safe.', { w: 'fill', align: 'center' })),
+    F({ name: 'Button', dir: 'v', gap: 12 }, bigButton(1, 'Try again', 'Weather today'), bigButton(2, 'Open city list', 'City list')))),
+  screen('Location permission', 'dawn', {}, status('06:30'), F({ name: 'Body', dir: 'v', w: 'fill', h: 'fill', pad: [110, 32, 48, 32], just: 'between', align: 'center' },
+    intro('Clouds and sun', 'See the weather where you are', 'The app only needs your approximate location for the forecast. You can turn it off in Settings at any time.'),
+    F({ name: 'Button', dir: 'v', gap: 12 }, bigButton(1, 'Use my location', 'Weather today'), bigButton(2, 'Choose a city', 'Search for a city')))),
+  screen('City list', 'surface/app', {}, status(), F({ name: 'Header', dir: 'v', w: 'fill', pad: [4, 16, 14, 16], gap: 8 }, F({ name: 'Button', dir: 'h', w: 'fill', just: 'between', align: 'center' }, T('Title', 'Weather'), F({ name: 'Open settings', dir: 'h', w: 44, h: 44, radius: 22, align: 'center', just: 'center', fill: 'surface/group', to: 'Settings' }, I('more', 22))), search('Search for a city')),
+    body({ gap: 12 }, city(['Ho Chi Minh City', 'My Location', 'Light rain', 30, 33, 27], 'rain', 'Weather today'), city(['Hanoi', '17:45', 'Cloudy', 18, 19, 15], 'cloudNight', 'Weather today'), city(['Da Nang', '17:45', 'Light rain', 23, 25, 23], 'rain', 'Weather today'), city(['Tokyo', '19:45', 'Cloudy', 7, 8, 5], 'night', 'Weather today'))),
+  screen('Search for a city', 'surface/app', {}, status(), F({ name: 'Header', dir: 'h', w: 'fill', pad: [8, 16, 8, 16], gap: 14, align: 'center' }, search('Da', true), F({ name: 'Cancel', dir: 'h', h: 44, align: 'center', to: 'City list' }, T('Body', 'Cancel', { color: 'accent/link' }))),
+    body({ gap: 0, pad: [4, 20, 0, 20] }, result('Da Lat', 'Lam Dong, Vietnam'), line(), result('Da Nang', 'Vietnam'), line(), result('Da Bac', 'Phu Tho, Vietnam'), F({ name: 'Recent searches', dir: 'v', w: 'fill', pad: [26, 0, 0, 0] }, T('Secondary bold', 'Recent searches', { color: 'text/tertiary' }), result('Tokyo', 'Japan'), line(), result('Hanoi', 'Vietnam'))),
+    F({ name: 'Keyboard area', dir: 'v', abs: [0, H - 290], w: W, h: 290, align: 'center', just: 'center', fill: 'surface/group' }, T('Secondary', 'Device keyboard', { color: 'text/tertiary' }))),
+  screen('City preview', 'night', {}, status(), F({ name: 'Top bar', dir: 'h', w: 'fill', just: 'between', pad: [8, 20, 0, 20] }, F({ name: 'Cancel', dir: 'h', h: 44, align: 'center', to: 'Search for a city' }, T('Body', 'Cancel')), F({ name: 'Add', dir: 'h', h: 44, align: 'center', to: 'City list' }, T('Button', 'Add'))),
+    header({ place: 'Da Lat', temp: 16, cond: 'Cloudy', hi: 23, lo: 14 }), body({}, hourly('Cloudy all night, with a low of 14° at 01:00.', [['Now', 'Clouds and moon', 0, '16°'], ['18:00', 'Clouds and moon', 0, '16°'], ['19:00', 'Clouds and moon', 0, '16°'], ['20:00', 'Clouds and moon', 0, '16°'], ['21:00', 'Clouds and moon', 0, '16°'], ['22:00', 'Clouds and moon', 0, '16°'], ['23:00', 'Clouds and moon', 0, '15°']]),
+      pair(tile('Feels like', 'thermometer', 'Feels like', '16°', null, 'Same as the actual temperature.'), tile('Visibility', 'eye', 'Visibility', '10 km', null, 'Perfectly clear view.')))),
+  screen('Settings', 'surface/app', {}, status(), F({ name: 'Header', dir: 'h', w: 'fill', pad: [4, 16, 14, 16], just: 'between', align: 'center' }, T('Title', 'Settings'), F({ name: 'Done', dir: 'h', h: 44, align: 'center', to: 'City list' }, T('Button', 'Done', { color: 'accent/link' }))),
     body({ gap: 20 },
-      F({ name: 'Tài khoản', dir: 'h', w: 'fill', pad: 16, gap: 14, align: 'center', radius: 16, fill: 'surface/group', to: 'Đăng nhập' }, F({ name: 'Ảnh', dir: 'h', w: 44, h: 44, radius: 22, align: 'center', just: 'center', fill: 'accent/action' }, I('user', 22)), F({ name: 'Chữ', dir: 'v', w: 'fill' }, T('Nút', 'Đăng nhập'), T('Chú thích', 'Lưu thành phố và cài đặt trên mọi máy', { color: 'text/tertiary', w: 'fill' })), I('chevron', 18, { color: 'text/tertiary' })),
-      group('Đơn vị', [setting('Nhiệt độ', '°C'), setting('Gió', 'km/h'), setting('Áp suất', 'hPa'), setting('Lượng mưa', 'mm')]),
-      group('Thông báo', [switchRow('Báo khi sắp mưa', 'Cho vị trí hiện tại', true), switchRow('Dự báo mỗi sáng', 'Lúc 06:30', false)]),
-      group('Thông tin', [setting('Nguồn dữ liệu', 'OpenWeather'), setting('Phiên bản', '2.0', true)]))),
-  screen('Đăng nhập', 'night', {}, status(), F({ name: 'Nội dung', dir: 'v', w: 'fill', h: 'fill', pad: [96, 32, 48, 32], just: 'between', align: 'center' },
-    intro('Mây trăng', 'Giữ thành phố của bạn trên mọi máy', 'Đăng nhập để danh sách thành phố và cài đặt có sẵn khi bạn đổi điện thoại.'),
-    F({ name: 'Nút', dir: 'v', gap: 12 }, bigButton(1, 'Tiếp tục với Google', 'Danh sách thành phố'), bigButton(2, 'Tiếp tục với email', 'Danh sách thành phố'),
-      F({ name: 'Dùng không cần tài khoản', dir: 'h', w: 329, h: 48, align: 'center', just: 'center', to: 'Cài đặt' }, T('Nội dung', 'Dùng không cần tài khoản'))))),
+      F({ name: 'Account', dir: 'h', w: 'fill', pad: 16, gap: 14, align: 'center', radius: 16, fill: 'surface/group', to: 'Sign in' }, F({ name: 'Avatar', dir: 'h', w: 44, h: 44, radius: 22, align: 'center', just: 'center', fill: 'accent/action' }, I('user', 22)), F({ name: 'Text', dir: 'v', w: 'fill' }, T('Button', 'Sign in'), T('Caption', 'Keep cities and settings on every device', { color: 'text/tertiary', w: 'fill' })), I('chevron', 18, { color: 'text/tertiary' })),
+      group('Units', [setting('Temperature', '°C'), setting('Wind', 'km/h'), setting('Pressure', 'hPa'), setting('Precipitation', 'mm')]),
+      group('Notifications', [switchRow('Rain alerts', 'For your current location', true), switchRow('Morning forecast', 'At 06:30', false)]),
+      group('About', [setting('Data source', 'OpenWeather'), setting('Version', '2.0', true)]))),
+  screen('Sign in', 'night', {}, status(), F({ name: 'Body', dir: 'v', w: 'fill', h: 'fill', pad: [96, 32, 48, 32], just: 'between', align: 'center' },
+    intro('Clouds and moon', 'Keep your cities on every device', 'Sign in to have your cities and settings ready when you change phones.'),
+    F({ name: 'Button', dir: 'v', gap: 12 }, bigButton(1, 'Continue with Google', 'City list'), bigButton(2, 'Continue with email', 'City list'),
+      F({ name: 'Use without an account', dir: 'h', w: 329, h: 48, align: 'center', just: 'center', to: 'Settings' }, T('Body', 'Use without an account'))))),
 ];
-const START = 'Xin quyền vị trí';
-// Vị trí đặt trên khung vẽ: màn hình dài nằm bên trái, còn lại xếp 2 hàng
+const START = 'Location permission';
 const place = (i) => i === 0 ? [0, 0] : i <= 7 ? [533 + (i - 1) * 473, 0] : [533 + (i - 8) * 473, 1010];

@@ -1,11 +1,11 @@
 {
-    "name": "Thời tiết",
-    "short_name": "Thời tiết",
+    "name": "Weathered",
+    "short_name": "Weathered",
     "start_url": ".",
     "display": "standalone",
     "background_color": "#1A2338",
     "theme_color": "#1A2338",
-    "description": "Dự báo thời tiết theo giờ và theo ngày.",
+    "description": "Hourly and daily weather forecasts.",
     "orientation": "portrait-primary",
     "prefer_related_applications": false,
     "icons": [

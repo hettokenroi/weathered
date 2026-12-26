@@ -15,7 +15,6 @@ import 'intro_layout.dart';
 import 'search_screen.dart';
 import 'sign_in_screen.dart';
 
-/// Màn đầu tiên khi chưa có thành phố nào.
 class OnboardingScreen extends ConsumerStatefulWidget {
   const OnboardingScreen({super.key});
 
@@ -99,7 +98,6 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
             context,
           ).push(MaterialPageRoute<void>(builder: (_) => const SearchScreen())),
         ),
-        // Đang kết nối thì giữ sẵn chỗ, để hai nút trên không bị đẩy lên.
         if (account != null)
           SizedBox(
             height: 48,
@@ -128,7 +126,6 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
   }
 }
 
-/// Đổi tiếng ngay ở màn đầu, vì lúc này chưa vào được Cài đặt.
 class _LanguageSwitch extends ConsumerWidget {
   const _LanguageSwitch();
 

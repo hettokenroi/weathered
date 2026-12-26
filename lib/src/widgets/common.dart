@@ -3,7 +3,6 @@ import 'package:material_ui/material_ui.dart';
 import '../theme.dart';
 import 'icons.dart';
 
-/// Lề hai bên: 16 trên điện thoại, dồn nội dung vào giữa trên màn hình rộng.
 double sideInset(BuildContext context) {
   final width = MediaQuery.sizeOf(context).width;
   return width > 592 ? (width - 560) / 2 : 16;
@@ -81,7 +80,6 @@ class RoundButton extends StatelessWidget {
   );
 }
 
-/// Chữ bấm được, vùng chạm cao 44.
 class TextAction extends StatelessWidget {
   const TextAction(
     this.text, {
@@ -157,7 +155,6 @@ class BigButton extends StatelessWidget {
   }
 }
 
-/// Ô nhập có nhãn ở trên, dùng cho email và mật khẩu.
 class FormInput extends StatelessWidget {
   const FormInput({
     super.key,
@@ -176,8 +173,6 @@ class FormInput extends StatelessWidget {
   final bool obscure;
   final TextInputType? keyboardType;
   final Iterable<String>? autofillHints;
-
-  /// Có thì đây là ô cuối, phím Enter sẽ gửi luôn.
   final VoidCallback? onSubmitted;
 
   @override
@@ -221,7 +216,6 @@ class FormInput extends StatelessWidget {
   );
 }
 
-/// Hàng nút chọn một trong vài kiểu.
 class Segmented extends StatelessWidget {
   const Segmented({
     super.key,

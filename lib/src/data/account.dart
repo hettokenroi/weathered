@@ -1,6 +1,5 @@
 import '../utils/language.dart';
 
-/// Người đang đăng nhập.
 class Account {
   const Account({
     required this.uid,
@@ -10,8 +9,6 @@ class Account {
 
   final String uid;
   final String email;
-
-  /// Đăng nhập bằng email và mật khẩu, không phải bằng Google.
   final bool hasPassword;
 }
 
@@ -59,19 +56,14 @@ class AccountFailure implements Exception {
   final AccountProblem problem;
 }
 
-/// Đăng nhập và quản lý tài khoản. Lỗi luôn là [AccountFailure].
 abstract interface class AccountService {
-  /// Phát ngay trạng thái hiện tại, rồi phát tiếp mỗi khi thay đổi.
   Stream<Account?> get changes;
 
-  /// Trả về false nếu người dùng tự đóng cửa sổ Google.
   Future<bool> signInWithGoogle();
   Future<void> signInWithEmail(String email, String password);
   Future<void> createWithEmail(String email, String password);
   Future<void> sendPasswordReset(String email);
 
-  /// Hỏi lại danh tính trước khi xoá tài khoản. Trả về false nếu người dùng
-  /// tự huỷ. [password] chỉ cần cho tài khoản dùng mật khẩu.
   Future<bool> confirmIdentity({String? password});
   Future<void> signOut();
   Future<void> delete();

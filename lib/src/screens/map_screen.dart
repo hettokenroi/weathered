@@ -58,7 +58,6 @@ class _MapScreenState extends ConsumerState<MapScreen>
     super.dispose();
   }
 
-  // Chờ bản đồ đứng yên rồi mới chọn điểm, để không gọi API liên tục.
   void _pickSoon() {
     _settle?.cancel();
     _settle = Timer(const Duration(milliseconds: 450), () {
@@ -67,7 +66,6 @@ class _MapScreenState extends ConsumerState<MapScreen>
     });
   }
 
-  /// Chạy hết 24 giờ trong khoảng 11 giây rồi quay lại từ đầu.
   void _onPlay(Duration elapsed) {
     final step = (elapsed - _played).inMicroseconds / 1e6;
     _played = elapsed;
@@ -98,7 +96,6 @@ class _MapScreenState extends ConsumerState<MapScreen>
     final index = await ref.read(placeIndexProvider.future);
     if (!mounted) return;
     final camera = _map.camera;
-    // Chừa chỗ cho các nút, chú giải và thanh chọn lớp.
     final padding = MediaQuery.paddingOf(context);
     final area = Rect.fromLTRB(
       56,
@@ -186,7 +183,6 @@ class _MapScreenState extends ConsumerState<MapScreen>
                         point: LatLng(place.lat, place.lon),
                         width: 104,
                         height: 52,
-                        // Điểm nằm ngay giữa nhãn nhiệt độ.
                         alignment: const Alignment(0, 0.42),
                         child: _Pin(
                           place: place,
@@ -394,7 +390,6 @@ class _Legend extends ConsumerWidget {
         levels,
         forecast.grid == null || forecast.failed
             ? layer.colors
-            // Đúng màu nhìn thấy khi phủ lên đất liền.
             : [
                 for (final value in layer.levelValues)
                   Color.alphaBlend(layer.colorOf(value), AppColors.mapLand),
@@ -450,7 +445,6 @@ class _Legend extends ConsumerWidget {
   );
 }
 
-/// Nút phát, giờ đang xem và thanh kéo qua 24 giờ tới.
 class _Timeline extends StatelessWidget {
   const _Timeline({
     required this.forecast,
@@ -462,8 +456,6 @@ class _Timeline extends StatelessWidget {
 
   final MapForecast forecast;
   final bool playing;
-
-  /// Số giây lệch giờ của nơi đang xem.
   final int offset;
   final VoidCallback onPlay;
   final ValueChanged<double> onChanged;
@@ -637,7 +629,6 @@ class _TrackPainter extends CustomPainter {
       );
     }
 
-    // Không đủ chỗ thì bỏ bớt một nửa số giờ, để chữ không đè lên nhau.
     final tight = [
       for (var i = 1; i < labels.length; i++)
         left(i) - left(i - 1) - labels[i - 1].width,

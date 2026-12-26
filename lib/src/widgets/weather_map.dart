@@ -13,7 +13,6 @@ import 'icons.dart';
 import 'land_layer.dart';
 import 'sticky_card.dart';
 
-/// Các lớp thời tiết của OpenWeather và bảng màu để làm chú giải.
 enum WeatherLayer {
   rain('precipitation_new', [
     Color(0xFF3A5DFF),
@@ -37,12 +36,9 @@ enum WeatherLayer {
 
   final String path;
 
-  /// Số liệu tương ứng trong lưới dự báo.
   GridField get field => GridField.values[index];
 
-  /// Màu theo giá trị trên lớp dự báo, từ ít đến nhiều.
   List<(double, Color)> get ramp => switch (this) {
-    // Lượng mưa mỗi giờ, tính bằng mm.
     rain => const [
       (0.08, Color(0x006FB6FF)),
       (0.35, Color(0x8C6FB6FF)),
@@ -60,7 +56,6 @@ enum WeatherLayer {
       (36, Color(0xA6FF7A3A)),
       (44, Color(0xB3E8354B)),
     ],
-    // Mét trên giây.
     wind => const [
       (0.5, Color(0x0063D2E6)),
       (4, Color(0x7363D2E6)),
@@ -68,7 +63,6 @@ enum WeatherLayer {
       (16, Color(0xBFA55CF0)),
       (26, Color(0xD9FF6FB1)),
     ],
-    // Phần trăm trời có mây.
     clouds => const [
       (10, Color(0x00FFFFFF)),
       (50, Color(0x52DDE6F0)),
@@ -76,7 +70,6 @@ enum WeatherLayer {
     ],
   };
 
-  /// Giá trị ứng với từng dòng chú giải, từ trên xuống.
   List<double> get levelValues => switch (this) {
     rain => const [16, 8, 4, 1],
     temperature => const [30, 20, 10, 0],
@@ -96,7 +89,6 @@ enum WeatherLayer {
     return ramp.last.$2;
   }
 
-  /// Từ nhiều đến ít.
   final List<Color> colors;
 
   String get label => switch (this) {
@@ -112,7 +104,6 @@ enum WeatherLayer {
     _ => label,
   };
 
-  /// Tên các mức, cũng từ nhiều đến ít. Nhiệt độ thì dùng số.
   List<String> get levels => switch (this) {
     rain => [
       tr('Rất lớn', 'Very heavy'),
@@ -136,23 +127,35 @@ enum WeatherLayer {
   };
 }
 
-/// Ô bản đồ của OpenWeather. Test thay bằng nguồn trống.
 final tileProviderFactory = Provider<TileProvider Function()>(
   (ref) =>
       () => NetworkTileProvider(silenceExceptions: true),
 );
 
-// Lớp mưa gốc rất nhạt trên nền tối, nên đổi màu theo độ đậm của nó:
-// mưa nhẹ xanh nhạt, mưa lớn xanh đậm.
 const _rainTint = ColorFilter.matrix([
-  0, 0, 0, -0.098, 80.5, //
-  0, 0, 0, -0.578, 226, //
-  0, 0, 0, 0.2255, 214.7, //
-  0, 0, 0, 1.3, 0,
+  0,
+  0,
+  0,
+  -0.098,
+  80.5,
+  0,
+  0,
+  0,
+  -0.578,
+  226,
+  0,
+  0,
+  0,
+  0.2255,
+  214.7,
+  0,
+  0,
+  0,
+  1.3,
+  0,
 ]);
 
 class WeatherTiles extends ConsumerStatefulWidget {
-  // Mỗi lớp một khoá riêng, vì nguồn ảnh bị đóng cùng với lớp cũ khi đổi lớp.
   WeatherTiles(this.layer) : super(key: ValueKey(layer));
   final WeatherLayer layer;
 
@@ -181,7 +184,6 @@ class _WeatherTilesState extends ConsumerState<WeatherTiles> {
   }
 }
 
-/// Bản đồ mưa nhỏ ở màn chính, bấm vào để mở bản đồ lớn.
 class RainMapCard extends StatelessWidget {
   const RainMapCard({
     super.key,
@@ -193,8 +195,6 @@ class RainMapCard extends StatelessWidget {
 
   final Place place;
   final String temperature;
-
-  /// Để biết bản đồ nằm ở đâu lúc nở ra thành màn hình lớn.
   final Key? mapKey;
   final VoidCallback? onTap;
 

@@ -17,10 +17,8 @@ import '../data/weather_models.dart';
 import '../utils/language.dart';
 import '../utils/weather_text.dart';
 
-/// Dự báo mới hơn mức này thì không tải lại.
 const freshFor = Duration(minutes: 10);
 
-/// Được gán trong main() trước khi app chạy.
 final prefsProvider = Provider<SharedPreferences>(
   (ref) => throw UnimplementedError(),
 );
@@ -43,14 +41,11 @@ final locationServiceProvider = Provider(
 final notificationServiceProvider = Provider((ref) => NotificationService());
 final placeIndexProvider = FutureProvider((ref) => PlaceIndex.load());
 
-/// true khi máy có mạng.
 final onlineProvider = StreamProvider<bool>(
   (ref) => Connectivity().onConnectivityChanged.map(
     (results) => results.any((result) => result != ConnectivityResult.none),
   ),
 );
-
-// ---------- Người dùng ----------
 
 final userStoreProvider = Provider(
   (ref) => UserStore(ref.watch(prefsProvider)),
@@ -67,13 +62,11 @@ class UserNotifier extends Notifier<UserData> {
   }
 
   void _save(UserData data) {
-    // Gán trước, để mọi nơi vẽ lại theo [state] là đã đúng tiếng.
     language = data.settings.language;
     state = data;
     unawaited(ref.read(userStoreProvider).write(data));
   }
 
-  /// Nhận dữ liệu từ tài khoản.
   void replace(UserData data) => _save(data);
 
   void addPlace(Place place) {
@@ -119,8 +112,6 @@ final unitsProvider = Provider(
   (ref) => Units(ref.watch(userProvider.select((user) => user.settings))),
 );
 
-// ---------- Vị trí của máy ----------
-
 final currentPlaceProvider =
     AsyncNotifierProvider<CurrentPlaceNotifier, Place?>(
       CurrentPlaceNotifier.new,
@@ -163,19 +154,17 @@ class CurrentPlaceNotifier extends AsyncNotifier<Place?> {
     if (last == here && last!.name != unnamedPlace) return last;
 
     final index = await ref.read(placeIndexProvider.future);
-    var place = Place(name: unnamedPlace, lat: lat, lon: lon);
     try {
-      place = await ref
+      final place = await ref
           .read(weatherApiProvider)
           .nameOf(lat, lon, index.countries);
       await ref.read(prefsProvider).setString(_key, jsonEncode(place.toJson()));
+      return _asCurrent(place);
     } on WeatherFailure {
-      // Chưa lấy được tên thì vẫn xem được thời tiết, lần sau thử lại.
+      return _asCurrent(Place(name: unnamedPlace, lat: lat, lon: lon));
     }
-    return _asCurrent(place);
   }
 
-  /// Tìm lại vị trí. Nếu không được mà đã có vị trí cũ thì giữ vị trí cũ.
   Future<void> refresh({bool ask = false}) async {
     try {
       final place = await _find(ask: ask);
@@ -185,7 +174,6 @@ class CurrentPlaceNotifier extends AsyncNotifier<Place?> {
     }
   }
 
-  /// Bật xem theo vị trí. Báo [LocationFailure] nếu máy không cho.
   Future<void> turnOn() async {
     final place = await _find();
     await ref.read(prefsProvider).setString(_key, jsonEncode(place.toJson()));
@@ -198,14 +186,10 @@ class CurrentPlaceNotifier extends AsyncNotifier<Place?> {
   }
 }
 
-// ---------- Thời tiết ----------
-
 class WeatherView {
   const WeatherView(this.report, {this.failure});
 
   final WeatherReport report;
-
-  /// Lần tải mới nhất bị lỗi, [report] là dữ liệu cũ còn giữ trong máy.
   final WeatherFailure? failure;
 }
 
@@ -255,7 +239,6 @@ class WeatherNotifier extends FamilyAsyncNotifier<WeatherView, Place> {
   }
 }
 
-/// Thời tiết thường thấy vào [day] ở một nơi, tải một lần mỗi ngày.
 final climateProvider = FutureProvider.autoDispose
     .family<Climate, (Place, DateTime)>((ref, key) async {
       final (place, day) = key;
@@ -270,19 +253,16 @@ final climateProvider = FutureProvider.autoDispose
       return climate;
     });
 
-/// Nơi dùng cho thông báo: vị trí của máy, nếu không có thì thành phố đầu.
 final noticePlaceProvider = Provider<Place?>((ref) {
   final current = ref.watch(currentPlaceProvider).valueOrNull;
   if (current != null) return current;
   return ref.watch(userProvider.select((user) => user.places.firstOrNull));
 });
 
-/// Máy có cho app báo đúng giờ không.
 final onTimeProvider = FutureProvider<bool>(
   (ref) => ref.watch(notificationServiceProvider).canBeOnTime(),
 );
 
-/// Đặt lại thông báo mỗi khi cài đặt hoặc dự báo thay đổi.
 final noticeSchedulerProvider = Provider<void>((ref) {
   final service = ref.watch(notificationServiceProvider);
   if (!service.isSupported) return;
@@ -304,8 +284,6 @@ final noticeSchedulerProvider = Provider<void>((ref) {
   );
 });
 
-/// Nhiệt độ của một điểm trên bản đồ. Nơi đã có dự báo thì dùng luôn. Tải
-/// được thì giữ 10 phút, còn lỗi thì lần mở bản đồ sau tải lại.
 final pinTemperatureProvider = FutureProvider.autoDispose
     .family<double?, Place>((ref, place) async {
       final saved = ref.read(weatherCacheProvider).read(place);
@@ -321,5 +299,4 @@ final pinTemperatureProvider = FutureProvider.autoDispose
       }
     });
 
-/// Trang đang mở ở màn chính.
 final selectedPageProvider = StateProvider<int>((ref) => 0);

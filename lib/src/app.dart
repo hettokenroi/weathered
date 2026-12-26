@@ -16,9 +16,7 @@ class WeatherApp extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    // Đồng bộ chạy suốt lúc app mở, ở màn nào cũng vậy.
     ref.watch(cloudSyncProvider);
-    // Chữ lấy từ hàm tr() nên đổi tiếng thì phải vẽ lại mọi màn đang mở.
     final chosen = userProvider.select((user) => user.settings.language);
     ref.listen(chosen, (_, _) => _redrawAll(context as Element));
     final locale = Locale(ref.watch(chosen).name);
@@ -41,7 +39,6 @@ class WeatherApp extends ConsumerWidget {
           systemNavigationBarColor: Colors.transparent,
           systemNavigationBarContrastEnforced: false,
         ),
-        // Chữ to hơn 1,3 lần thì các bảng số không còn chỗ.
         child: MediaQuery.withClampedTextScaling(
           maxScaleFactor: 1.3,
           child: child!,
@@ -57,7 +54,6 @@ void _redrawAll(Element element) {
   element.visitChildren(_redrawAll);
 }
 
-/// Cho kéo bằng chuột, để bản web vuốt qua lại được như trên điện thoại.
 class _DragAnywhere extends MaterialScrollBehavior {
   const _DragAnywhere();
 

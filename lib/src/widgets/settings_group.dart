@@ -4,7 +4,6 @@ import '../theme.dart';
 import 'common.dart';
 import 'icons.dart';
 
-/// Nhóm các dòng có tiêu đề, dùng ở màn Cài đặt và Tài khoản.
 class SettingsGroup extends StatelessWidget {
   const SettingsGroup(this.title, this.rows, {super.key});
   final String title;

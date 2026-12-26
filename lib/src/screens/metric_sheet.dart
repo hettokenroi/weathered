@@ -23,7 +23,6 @@ UiArt metricArt(Metric metric) => switch (metric) {
   Metric.pressure => UiArt.gauge,
 };
 
-/// Chi tiết từng giờ của một loại số liệu, đổi được ngày và đổi được loại.
 class MetricSheet extends ConsumerStatefulWidget {
   const MetricSheet({
     super.key,
@@ -259,7 +258,6 @@ class _MetricSheetState extends ConsumerState<MetricSheet> {
     return null;
   }
 
-  /// Hàng nhỏ trên biểu đồ, cứ 3 giờ một ô.
   List<Widget>? _head(MetricDay data, Units units) {
     if (data.hours.length < 24) return null;
     final style = AppText.caption.secondary;
@@ -273,7 +271,6 @@ class _MetricSheetState extends ConsumerState<MetricSheet> {
             Metric.rain => Text(percent(hour.rainChance), style: style),
             Metric.humidity => Text('${hour.humidity.round()}%', style: style),
             Metric.wind => AnimatedRotation(
-              // Mũi tên gốc chỉ lên trên, gió từ hướng Bắc thì thổi xuống.
               turns: hour.windDegrees / 360 + 0.5,
               duration: motion(context, 420),
               curve: smoothOut,
@@ -331,7 +328,6 @@ class _MetricSheetState extends ConsumerState<MetricSheet> {
   }
 }
 
-/// Chấm màu và tên của một đường trên biểu đồ.
 class _Key extends StatelessWidget {
   const _Key(this.color, this.label);
   final Color color;
@@ -437,7 +433,6 @@ class _DayStripState extends State<_DayStrip> {
     if (old.selected != widget.selected) _center(320);
   }
 
-  /// Đưa ngày đang chọn vào giữa nếu hàng ngày dài hơn màn hình.
   void _center(int milliseconds) {
     if (!mounted || !_scroll.hasClients) return;
     final index = widget.days.indexOf(widget.selected);
