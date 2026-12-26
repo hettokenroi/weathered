@@ -38,6 +38,8 @@ Chạy test bằng `flutter test`.
 - Đăng nhập Google trên Android cần mã SHA-1 của khoá ký. Khoá đang dùng đã đăng ký, đổi khoá thì thêm mã mới vào ứng dụng Android trong dự án Firebase.
 - Đăng nhập Google trên web chỉ chạy ở tên miền có trong mục Authorized domains của Firebase Authentication.
 
+Bạn tải code về dùng riêng thì tạo dự án Firebase của mình rồi thay thông tin trong `firebase_options.dart`.
+
 Thử mà không đụng dữ liệu thật:
 
 1. Chạy `firebase emulators:start --project demo-weathered`.
@@ -66,17 +68,16 @@ Thử mà không đụng dữ liệu thật:
 | `lib/src/widgets` | Thẻ, biểu đồ, bầu trời, bản đồ |
 | `assets/data` | Danh sách thành phố và hình đất liền, có sẵn trong app |
 | `assets/sky` | Hình mây và mặt trăng, vẽ bằng `tool/tao_anh_troi.py` |
+| `tool` | Vẽ hình trời, vẽ biểu tượng app, mở bản web |
 | `design` | Hình thiết kế và plugin dựng bản Figma |
 
-## Maintainers :
-1. [xkaper001](https://github.com/xkaper001)
-2. [TheNoob51](https://github.com/TheNoob51)
+## Nguồn gốc
 
-## Mentors :
-1. [Sparsh-R17](https://github.com/Sparsh-R17)
-2. [Akash5336](https://github.com/Akash5336)
+App bắt đầu từ [Weathered](https://github.com/xkaper001/Weathered) của [xkaper001](https://github.com/xkaper001) và [TheNoob51](https://github.com/TheNoob51), có [Sparsh-R17](https://github.com/Sparsh-R17) và [Akash5336](https://github.com/Akash5336) hướng dẫn. Từ bản 2.0, giao diện, phần lấy dữ liệu và hình ảnh đã được làm lại.
 
-## Credits :
+## Đồ dùng của người khác
+
 - Dữ liệu thời tiết: [OpenWeather](https://openweathermap.org/) và [Open-Meteo](https://open-meteo.com/) (CC BY 4.0)
-- Hình bản đồ: [Natural Earth](https://www.naturalearthdata.com/)
-- Font: [Inter](https://rsms.me/inter/), giấy phép SIL Open Font License
+- Danh sách thành phố và hình đất liền: [Natural Earth](https://www.naturalearthdata.com/)
+- Font: [Inter](https://rsms.me/inter/), giấy phép SIL Open Font License (`assets/fonts/Inter-LICENSE.txt`)
+- Icon giao diện: [Lucide](https://lucide.dev/), giấy phép ISC (`design/LUCIDE-LICENSE.txt`)

@@ -1,7 +1,7 @@
 name: weather_app
 description: "App by SonBaoKhang"
 publish_to: "none"
-version: 2.3.1+6
+version: 2.3.2+7
 
 environment:
   sdk: ^3.13.0
@@ -34,15 +34,7 @@ dev_dependencies:
     sdk: flutter
   flutter_lints: ^6.0.0
 
-# Icon đã tạo sẵn. Muốn đổi thì chạy:
-#   dart pub global activate flutter_launcher_icons
-#   dart pub global run flutter_launcher_icons
-flutter_launcher_icons:
-  android: true
-  ios: true
-  image_path: "assets/icons/logo.png"
-  adaptive_icon_foreground: "assets/icons/ic_launcher_adaptive_fore.png"
-  adaptive_icon_background: "assets/icons/ic_launcher_adaptive_back.png"
+# Biểu tượng app vẽ bằng tool/tao_bieu_tuong.py, sửa trong đó rồi chạy lại.
 
 flutter:
   uses-material-design: true
