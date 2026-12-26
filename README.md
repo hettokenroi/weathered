@@ -2,7 +2,7 @@
 
 A weather app built with Flutter and Riverpod, using data from OpenWeather and Open-Meteo. Version 2.0 rebuilt the whole interface in the style of the iPhone Weather app.
 
-![App screens, shown in Vietnamese](design/weather-app-thiet-ke.png)
+![App screens: weather, details, moon, maps and city list](design/screenshots.webp)
 
 ## Features
 
@@ -69,7 +69,7 @@ To try it without touching real data:
 | `assets/data` | City list and land shapes, bundled with the app |
 | `assets/sky` | Cloud and moon images, drawn by `tool/tao_anh_troi.py` |
 | `tool` | Scripts that draw the sky images and the app icon, and serve the web build |
-| `design` | Design image and the plugin that builds the Figma file |
+| `design` | Screenshots, the design image, and the plugin that builds the Figma file |
 
 Code comments and commit messages are in Vietnamese.
 
